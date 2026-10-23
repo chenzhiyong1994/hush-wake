@@ -17,7 +17,7 @@
 
 - 产品范围、流程、状态、交互、异常和待决事项以 `docs/hush-wake-prd.md` 为当前事实来源。
 - 改变用户工作流、兼容等级、隐私承诺或数据策略时，同步更新 PRD。
-- Android 工程建立后，将构建、架构和测试细节写入代码附近的文档，不堆入本文件。
+- Android 架构、数据升级与自动化验证见 `docs/android-implementation.md`；实体机路由安全验收见 `docs/device-test-guide.md`。
 - iOS 平台能力与验证入口见 `docs/ios-implementation.md`，开源下载与签名安装见 `docs/ios-install.md`；不得把 iOS 后台无声通知描述为 Android 精确有声唤醒。
 
 ## 当前开发门禁
