@@ -127,13 +127,7 @@ The Debug APK is generated at:
 app/build/outputs/apk/debug/app-debug.apk
 ```
 
-With an ADB device or emulator connected, run the relevant regression scripts:
-
-```powershell
-.\scripts\verify-app-launch.ps1
-.\scripts\smoke-emulator.ps1
-.\scripts\verify-background-alarm.ps1
-```
+Review the [ADB scripts and their side effects](docs/android-implementation.md#自动验证) before running individual checks on a dedicated test device. `smoke-emulator.ps1` **clears app data by default**. `verify-background-alarm.ps1` **uninstalls and reinstalls the app and changes the system clock**.
 
 Alarm-audio continuity checks require `ffmpeg` and `ffprobe`:
 

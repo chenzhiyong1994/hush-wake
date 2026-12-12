@@ -127,13 +127,7 @@ cd hush-wake
 app/build/outputs/apk/debug/app-debug.apk
 ```
 
-连接 ADB 设备或模拟器后，可按需运行：
-
-```powershell
-.\scripts\verify-app-launch.ps1
-.\scripts\smoke-emulator.ps1
-.\scripts\verify-background-alarm.ps1
-```
+设备回归前先核对 [ADB 脚本与副作用](docs/android-implementation.md#自动验证)。只对专用测试设备运行所需脚本。`smoke-emulator.ps1` **默认清空应用数据**，`verify-background-alarm.ps1` 会**卸载重装应用并修改系统时间**。
 
 闹铃素材连续性检查需要 `ffmpeg` / `ffprobe`：
 

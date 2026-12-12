@@ -26,10 +26,15 @@
 ```powershell
 .\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 .\scripts\verify-alarm-audio.ps1
-.\scripts\verify-app-launch.ps1
-.\scripts\smoke-emulator.ps1
-.\scripts\verify-background-alarm.ps1
 ```
+
+设备回归按场景单独选择。先用 `adb devices -l` 核对专用测试目标，确保 ADB 只指向该设备，并确认授权覆盖相应改动。以下脚本都要安装 APK 和清空设备日志，不在存有用户数据的设备上运行。
+
+| 脚本 | 场景与副作用 |
+| --- | --- |
+| `.\scripts\verify-app-launch.ps1` | 覆盖安装并强停、重启应用，检查启动。 |
+| `.\scripts\smoke-emulator.ps1` | 模拟器交互回归，**默认清空应用数据**。`-KeepData` 只跳过清空，仍会授予权限、调整媒体音量、播放助眠声并操作闹钟编辑页。 |
+| `.\scripts\verify-background-alarm.ps1` | 全新安装与后台响铃，仅限可重置的专用测试模拟器。会请求 ADB root、**卸载重装应用**、调整权限、音量、省电白名单和系统时间。脚本结束时尝试开启自动校时，不保证恢复原设置。 |
 
 JVM 测试覆盖智能输出选择、单耳机实际路由充分条件、外放转耳机、耳机断连禁止外放降级、路由信号静音重验、闹钟调度字段、提前广播重排而不响铃、稍后提醒状态转换、快捷时间跨午夜、主页焦点选择/去重/关闭后提升、主页停用与活动响铃 ID 的匹配规则、响铃状态刷新策略、六项 Android 标准检查与厂商自启动人工确认优先级、后台就绪判定、助眠声无重置切换和铃声试听选择。模拟器回归覆盖冷启动、两页导航、闹钟编辑、保存与重新启用后只显示内联后台风险入口而不强制弹窗、用户主动进入电池优化确认、全新安装精确调度、后台系统唤醒、活动响铃继续占据焦点且不重复、稍后提醒持久化与应用重开重排，以及响铃期间从桌面启动应用不崩溃。
 
