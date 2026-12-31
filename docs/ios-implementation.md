@@ -2,7 +2,7 @@
 
 ## 范围和架构
 
-iOS `0.2.0-beta`（构建号 3）与 Android `0.5.0-beta` 独立版本化，共用 GitHub 预发布页 `v0.5.0-beta`。iOS 的实际提交以附件 `BUILD.txt` 和专用源码 ZIP 为准。最低 iOS / iPadOS 17，SwiftUI 原生界面，无第三方运行时依赖。`ios/project.yml` 是 Xcode 工程定义。生成的 `.xcodeproj`、`GeneratedResources` 目录和构建产物不入 Git。
+iOS `0.2.1-beta`（构建号 4）与 Android `0.5.1-beta` 独立版本化，共用 GitHub 预发布页 `v0.5.1-beta`。iOS 的实际提交以附件 `BUILD.txt` 和专用源码 ZIP 为准。最低 iOS / iPadOS 17，SwiftUI 原生界面，无第三方运行时依赖。`ios/project.yml` 是 Xcode 工程定义。生成的 `.xcodeproj`、`GeneratedResources` 目录和构建产物不入 Git。
 
 - `ios/Core`：可用 SwiftPM 单独测试的日历调度、单次稍后提醒、睡眠截止时间和音频路由状态机。
 - `ios/HushWake/Audio`：AVAudioSession / AVAudioPlayer 适配器，同一互斥锁串行化播放器增益、验证、播放、停止和路由事件；通知回调直接静音，不等待主线程。
@@ -10,7 +10,7 @@ iOS `0.2.0-beta`（构建号 3）与 Android `0.5.0-beta` 独立版本化，共�
 - `ios/HushWake/Notifications`：UserNotifications 无声调度，最多 8 个闹钟，最坏 56 个周重复请求 + 8 个稍后请求；并发编辑串行重建，避免旧任务恢复已删除通知。
 - `ios/HushWake/Views` 包含“闹钟”“助眠”“说明”三个主页面及编辑和提醒界面，支持动态字体及 VoiceOver 标签。闹钟页在晨湖图上显示最近的提醒，保留编辑、启停和左滑删除，列表只列其余闹钟。前台响铃与锁屏无声通知的区别在首页可见。
 
-[开发中的界面调整](hush-wake-prd.md#双端界面调整开发中)在首页增加当前闹钟的七天只读预览。编辑页直接列出六种铃声，选定后须另点试听。前台提醒页用日出表盘显示时间，保留输出状态和操作。助眠大图与录音波形随选声切换，定时区独立显示。
+[双端界面](hush-wake-prd.md#双端界面调整)在首页显示当前闹钟的七天只读预览。编辑页直接列出六种铃声，选定后须另点试听。前台提醒页用日出表盘显示时间，保留输出状态和操作。助眠大图与录音波形随选声切换，定时区独立显示。
 
 所有闹铃、试听与助眠复用同一音频守卫。音频来自现有 Android 素材，构建时转为 48 kHz / 160 kbps AAC，14 项署名和许可随应用离线打包；不联网下载素材。
 

@@ -10,8 +10,8 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 REPO = "chenzhiyong1994/hush-wake"
-TAG = "v0.5.0-beta"
-VERSION = "0.2.0-beta"
+TAG = "v0.5.1-beta"
+VERSION = "0.2.1-beta"
 ANDROID_VERSION = TAG.removeprefix("v")
 
 
@@ -72,7 +72,7 @@ def main():
     notes = release["body"].split(marker)[0].rstrip()
     notes += f"""\n\n{marker}（独立开源测试版）
 
-- 适用于 iOS / iPadOS 17 及以上版本。闹钟页突出下一次响铃，助眠页可直接切换 8 种离线声景。
+- 适用于 iOS / iPadOS 17 及以上版本。闹钟页增加七天预览，响铃时显示日出表盘。8 种离线声景各有对应波形。
 - IPA **未签名**，需要个人签名后安装。另附模拟器包、独立源码包、安装说明及 SHA-256 校验文件。
 - 有声闹钟需保持应用在前台。后台和锁屏时仅发送无声通知。助眠声支持后台播放。
 - 仅允许内置扬声器或能确认的唯一有线耳机播放。蓝牙、USB 和未知输出保持静音。实体机零串音和个人签名安装仍待验证。

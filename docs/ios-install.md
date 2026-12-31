@@ -1,14 +1,14 @@
 # iOS Beta 下载与安装
 
-悄醒 iOS `0.2.0-beta`（构建号 3）最低支持 iOS / iPadOS 17。**有声闹钟需保持应用在前台，后台和锁屏仅提供无声通知。** 助眠声支持后台播放。
+悄醒 iOS `0.2.1-beta`（构建号 4）最低支持 iOS / iPadOS 17。**有声闹钟需保持应用在前台，后台和锁屏仅提供无声通知。** 助眠声支持后台播放。
 
 ## 下载内容
 
-- 在 GitHub [当前 beta 下载页](https://github.com/chenzhiyong1994/hush-wake/releases/tag/v0.5.0-beta)选择文件名含 `iOS-0.2.0-beta` 的附件。页面标签采用 Android 版本号。
+- 在 GitHub [当前 beta 下载页](https://github.com/chenzhiyong1994/hush-wake/releases/tag/v0.5.1-beta)选择文件名含 `iOS-0.2.1-beta` 的附件。页面标签采用 Android 版本号。
 - [iOS 构建记录](https://github.com/chenzhiyong1994/hush-wake/actions/workflows/ios-ci.yml)：成功运行的 `HushWake-iOS-beta-downloads` artifact 包含未签名 IPA、模拟器应用、校验文件和本说明。Actions 下载需要登录 GitHub，有 90 天保留期；Release 附件长期保留且无需登录。
-- [真机 IPA](https://github.com/chenzhiyong1994/hush-wake/releases/download/v0.5.0-beta/HushWake-iOS-0.2.0-beta-unsigned.ipa) 适用于 arm64 的 iPhone / iPad。**未签名，不能直接点击安装**。需要使用自己的签名身份和匹配的 provisioning profile 签名。
-- [模拟器 ZIP](https://github.com/chenzhiyong1994/hush-wake/releases/download/v0.5.0-beta/HushWake-iOS-0.2.0-beta-simulator.zip) 适用于 macOS 上的 iOS 模拟器，不能安装到 iPhone。
-- [配套源码 ZIP](https://github.com/chenzhiyong1994/hush-wake/releases/download/v0.5.0-beta/HushWake-iOS-0.2.0-beta-source.zip) 包含 iOS 工程定义、脚本和共用素材。可用同页的 `BUILD.txt` 核对构建提交。
+- [真机 IPA](https://github.com/chenzhiyong1994/hush-wake/releases/download/v0.5.1-beta/HushWake-iOS-0.2.1-beta-unsigned.ipa) 适用于 arm64 的 iPhone / iPad。**未签名，不能直接点击安装**。需要使用自己的签名身份和匹配的 provisioning profile 签名。
+- [模拟器 ZIP](https://github.com/chenzhiyong1994/hush-wake/releases/download/v0.5.1-beta/HushWake-iOS-0.2.1-beta-simulator.zip) 适用于 macOS 上的 iOS 模拟器，不能安装到 iPhone。
+- [配套源码 ZIP](https://github.com/chenzhiyong1994/hush-wake/releases/download/v0.5.1-beta/HushWake-iOS-0.2.1-beta-source.zip) 包含 iOS 工程定义、脚本和共用素材。可用同页的 `BUILD.txt` 核对构建提交。
 
 下载后按随包 `SHA256SUMS.txt` 校验，例如 macOS 中运行 `shasum -a 256 -c SHA256SUMS.txt`。文件名中的 `unsigned` 是签名状态，不代表可以绕过 iOS 签名验证。
 
@@ -16,7 +16,7 @@
 
 需要 macOS、Xcode 16.4（含 iOS 18.5 SDK；部署目标仍为 iOS 17）、XcodeGen 和 FFmpeg。GitHub CI 使用相同的 Xcode 版本。
 
-请下载上面的配套源码 ZIP，解压后在该目录打开终端。Android 标签的自动归档早于 iOS 插画修复，重建本版 IPA 请使用专用 ZIP 或 `BUILD.txt` 里的精确提交。
+请下载上面的配套源码 ZIP，解压后在该目录打开终端。重建本版 IPA 请使用专用 ZIP 或 `BUILD.txt` 里的精确提交。
 
 ```bash
 brew install xcodegen ffmpeg
