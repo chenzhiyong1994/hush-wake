@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import HushWakeCore
 
 struct ContentView: View {
@@ -69,14 +70,33 @@ enum Night {
     static let margin: CGFloat = 20
 }
 
+/// The shared JPEGs are bundle files, not asset-catalog image sets.
+struct SceneArtwork: View {
+    let name: String
+
+    static func image(_ name: String) -> UIImage? {
+        UIImage(named: "wake_\(name).jpg", in: .main, compatibleWith: nil)
+    }
+
+    var body: some View {
+        if let bitmap = Self.image(name) {
+            Image(uiImage: bitmap)
+                .renderingMode(.original)
+                .resizable()
+                .scaledToFill()
+                .accessibilityHidden(true)
+                .allowsHitTesting(false)
+        }
+    }
+}
+
 struct Panorama: View {
     let name: String
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { bounds in
-            Image(decorative: "wake_\(name).jpg")
-                .resizable().scaledToFill()
+            SceneArtwork(name: name)
                 .frame(width: bounds.size.width, height: bounds.size.height)
                 .clipped()
                 .id(name)

@@ -195,7 +195,7 @@ struct AlarmListView: View {
         let day: String
         if calendar.isDateInToday(date) { day = "今天" }
         else if calendar.isDateInTomorrow(date) { day = "明天" }
-        else { day = date.formatted(.dateTime.month().day().weekday()) }
+        else { day = date.formatted(.dateTime.month().day().weekday().locale(Locale(identifier: "zh_CN"))) }
         let minutes = max(1, Int(ceil(date.timeIntervalSince(model.now) / 60)))
         if minutes >= 24 * 60 { return day }
         let remaining: String

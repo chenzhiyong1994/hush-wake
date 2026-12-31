@@ -80,6 +80,8 @@ jobs:
           if [ -d ios/build/Tests.xcresult ]; then
             xcrun xcresulttool export attachments --path ios/build/Tests.xcresult --output-path ios/build/screenshots
           fi
+      - name: Verify illustrations rendered in the iPhone screenshots
+        run: python3 scripts/ios/check_screens.py ios/build/screenshots
       - name: Build unsigned iPhone and iPad application
         run: |
           set -o pipefail

@@ -1,6 +1,6 @@
 # iOS Beta 下载与安装
 
-悄醒 iOS `0.2.0-beta`（构建号 2）最低支持 iOS / iPadOS 17。**有声闹钟需保持应用在前台，后台和锁屏仅提供无声通知。** 助眠声支持后台播放。
+悄醒 iOS `0.2.0-beta`（构建号 3）最低支持 iOS / iPadOS 17。**有声闹钟需保持应用在前台，后台和锁屏仅提供无声通知。** 助眠声支持后台播放。
 
 ## 下载内容
 
@@ -16,9 +16,9 @@
 
 需要 macOS、Xcode 16.4（含 iOS 18.5 SDK；部署目标仍为 iOS 17）、XcodeGen 和 FFmpeg。GitHub CI 使用相同的 Xcode 版本。
 
+请下载上面的配套源码 ZIP，解压后在该目录打开终端。Android 标签的自动归档早于 iOS 插画修复，重建本版 IPA 请使用专用 ZIP 或 `BUILD.txt` 里的精确提交。
+
 ```bash
-git clone --branch v0.5.0-beta --single-branch https://github.com/chenzhiyong1994/hush-wake.git
-cd hush-wake
 brew install xcodegen ffmpeg
 python3 scripts/ios/prepare_resources.py
 cd ios
@@ -51,4 +51,4 @@ CI 模拟器包的架构随 GitHub macOS runner 而定；如果本机架构不�
 4. 有声闹钟要求应用保持前台。锁屏或后台只会收到无声通知，通知可能受专注模式和系统设置影响；打开提醒后可手动请求播放。
 5. 助眠声支持正常后台音频播放，暂停和切换声音保留本次结束时间；被系统终止后不会自动恢复。
 
-实体机路由变化和零扬声器串音仍待验证，请保留其他叫醒手段。功能、验证入口和设备验收清单见 [iOS 实现说明](https://github.com/chenzhiyong1994/hush-wake/blob/v0.5.0-beta/docs/ios-implementation.md)。
+实体机路由变化和零扬声器串音仍待验证，请保留其他叫醒手段。功能、验证入口和设备验收清单见 [iOS 实现说明](https://github.com/chenzhiyong1994/hush-wake/blob/main/docs/ios-implementation.md)。

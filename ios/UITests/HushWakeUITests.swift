@@ -66,8 +66,17 @@ final class HushWakeUITests: XCTestCase {
         testButton.tap()
         XCTAssertFalse(app.buttons["stop-alarm"].exists)
         XCTAssertTrue(app.buttons["stop-alarm"].waitForExistence(timeout: 75))
+        let snooze = app.buttons["稍后 5 分钟"]
+        XCTAssertTrue(snooze.waitForExistence(timeout: 5))
+        // A full-screen cover can be in the accessibility tree before it has settled.
+        for _ in 0..<20 {
+            if snooze.isHittable && app.frame.contains(snooze.frame) { break }
+            Thread.sleep(forTimeInterval: 0.1)
+        }
+        XCTAssertTrue(snooze.isHittable)
+        XCTAssertTrue(app.frame.contains(snooze.frame))
         attachScreenshot("Ringing")
-        app.buttons["稍后 5 分钟"].tap()
+        snooze.tap()
         XCTAssertTrue(app.buttons["add-alarm"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["stop-alarm"].exists)
     }

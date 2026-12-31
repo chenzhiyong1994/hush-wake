@@ -2,7 +2,7 @@
 
 ## 范围和架构
 
-iOS `0.2.0-beta`（构建号 2）与 Android `0.5.0-beta` 独立版本化，共用 GitHub 预发布标签 `v0.5.0-beta`。最低 iOS / iPadOS 17，SwiftUI 原生界面，无第三方运行时依赖。`ios/project.yml` 是 Xcode 工程定义。生成的 `.xcodeproj`、`GeneratedResources` 目录和构建产物不入 Git。
+iOS `0.2.0-beta`（构建号 3）与 Android `0.5.0-beta` 独立版本化，共用 GitHub 预发布页 `v0.5.0-beta`。iOS 的实际提交以附件 `BUILD.txt` 和专用源码 ZIP 为准。最低 iOS / iPadOS 17，SwiftUI 原生界面，无第三方运行时依赖。`ios/project.yml` 是 Xcode 工程定义。生成的 `.xcodeproj`、`GeneratedResources` 目录和构建产物不入 Git。
 
 - `ios/Core`：可用 SwiftPM 单独测试的日历调度、单次稍后提醒、睡眠截止时间和音频路由状态机。
 - `ios/HushWake/Audio`：AVAudioSession / AVAudioPlayer 适配器，同一互斥锁串行化播放器增益、验证、播放、停止和路由事件；通知回调直接静音，不等待主线程。
@@ -54,6 +54,8 @@ python3 scripts/ios/package.py \
 ```
 
 模拟器名称应替换为 `xcrun simctl list devices available` 中的本机设备。CI 自动选择现有 iPhone，并保留 XCTest 结果、UI 截图、构建日志及产物 SHA-256。
+
+插画由 UIKit 从应用包读取，转交 SwiftUI 显示。集成测试核对资源解码，界面测试导出截图后，`python3 scripts/ios/check_screens.py ios/build/screenshots` 再检查闹钟背景、助眠背景和缩略图是否实际显示。空白截图会阻止后续打包。
 
 维护者在完成公开发布审计后，可手动运行 `iOS CI and downloads`，开启 `publish` 并将完整的已审计提交 SHA 填入 `expected_commit`。同一次运行的全部测试和打包成功后，发布任务校验源提交及全部产物摘要，再向既有 beta Release 追加 iOS 附件并回读验证；不创建或移动 Git 标签，不覆盖既有附件。相同版本已存在且内容不同会拒绝覆盖，应先制定新的版本分发目标。
 

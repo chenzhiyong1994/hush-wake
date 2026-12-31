@@ -71,7 +71,7 @@ final class IntegrationTests: XCTestCase {
     }
     func testPanoramasResolveInTheAppBundle() throws {
         for scene in ["dawn", "rain", "stream", "fireplace", "morning", "crickets", "wind", "ocean", "thunder"] {
-            let image = try XCTUnwrap(UIImage(named: "wake_\(scene).jpg"), scene)
+            let image = try XCTUnwrap(SceneArtwork.image(scene), scene)
             XCTAssertGreaterThan(image.size.width, image.size.height, scene)
         }
     }

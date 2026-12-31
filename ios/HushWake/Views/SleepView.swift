@@ -129,14 +129,15 @@ struct SleepView: View {
             VStack(spacing: 7) {
                 Color.clear
                     .frame(height: 70)
-                    .background {
-                        Image(decorative: "wake_\(sound.scene.image).jpg")
-                            .resizable().scaledToFill()
-                    }
+                    .background { SceneArtwork(name: sound.scene.image) }
                     .clipShape(RoundedRectangle(cornerRadius: 15))
-                    .overlay(alignment: .topTrailing) {
+                    .overlay {
                         if selected {
                             RoundedRectangle(cornerRadius: 15).strokeBorder(Night.apricot, lineWidth: 2)
+                        }
+                    }
+                    .overlay(alignment: .topTrailing) {
+                        if selected {
                             Image(systemName: "checkmark.circle.fill")
                                 .symbolRenderingMode(.palette)
                                 .foregroundStyle(Night.ink, Night.apricot)
