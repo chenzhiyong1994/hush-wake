@@ -9,17 +9,29 @@ final class HushWakeUITests: XCTestCase {
         app.buttons["add-alarm"].tap()
         let label = app.textFields["alarm-label"]
         XCTAssertTrue(label.waitForExistence(timeout: 5))
+        let monday = app.buttons["repeat-2"]
+        XCTAssertTrue(monday.waitForExistence(timeout: 5))
+        monday.tap()
+        XCTAssertEqual(monday.value as? String, "已选择")
+        attachScreenshot("Editor")
         label.tap()
         let original = label.value as? String ?? ""
         label.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: original.count) + "UITest Nap")
         app.buttons["save-alarm"].tap()
-        XCTAssertTrue(app.staticTexts["UITest Nap"].firstMatch.waitForExistence(timeout: 5))
+        let created = app.buttons["alarm-UITest Nap"].firstMatch
+        XCTAssertTrue(created.waitForExistence(timeout: 5))
         app.terminate()
         app.launch()
-        XCTAssertTrue(app.staticTexts["UITest Nap"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(created.waitForExistence(timeout: 10))
         attachScreenshot("Alarms")
+        created.tap()
+        XCTAssertTrue(label.waitForExistence(timeout: 5))
+        XCTAssertEqual(label.value as? String, "UITest Nap")
+        XCTAssertEqual(monday.value as? String, "已选择")
+        app.buttons["取消"].tap()
         app.tabBars.buttons["助眠"].tap()
-        XCTAssertTrue(app.navigationBars["慢慢安静"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["sleep-title"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["sleep-play"].exists)
         let rain = app.buttons["sleep-sound-sleep_rain"]
         for _ in 0..<8 {
             if rain.isHittable { break }
@@ -28,6 +40,10 @@ final class HushWakeUITests: XCTestCase {
             start.press(forDuration: 0.1, thenDragTo: end)
         }
         XCTAssertTrue(rain.isHittable)
+        let stream = app.buttons["sleep-sound-gentle_stream"]
+        stream.tap()
+        XCTAssertEqual(stream.value as? String, "已选择")
+        XCTAssertNotEqual(rain.value as? String, "已选择")
         rain.tap()
         XCTAssertEqual(rain.value as? String, "已选择")
         attachScreenshot("Sleep")

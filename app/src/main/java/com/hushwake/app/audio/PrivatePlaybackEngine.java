@@ -96,7 +96,7 @@ public final class PrivatePlaybackEngine {
                     }
                     revalidateAfterRouteSignal();
                     if (snapshot.personalOutputTypes().size() != 1) {
-                        block("AMBIGUOUS_OUTPUT", "检测到多个候选输出，声音已阻断");
+                        block("AMBIGUOUS_OUTPUT", "检测到多个输出，声音已阻断");
                     }
                 }
             };
@@ -126,7 +126,7 @@ public final class PrivatePlaybackEngine {
         verificationLevel = "未验证";
         if (context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)
                 != PackageManager.PERMISSION_GRANTED) {
-            block("BLUETOOTH_PERMISSION_REQUIRED", "需要蓝牙连接权限以安全选择智能输出");
+            block("BLUETOOTH_PERMISSION_REQUIRED", "请允许蓝牙连接权限");
             return;
         }
         AudioRouteInspector.Snapshot snapshot = inspector.snapshot(audioManager);
@@ -136,8 +136,8 @@ public final class PrivatePlaybackEngine {
         if (outputMode == SmartOutputPolicy.Mode.BLOCKED) {
             String reason =
                     snapshot.mediaVolume() <= 0
-                            ? "系统媒体音量为 0；应用不会自动调高"
-                            : "检测到多个候选耳机；请只保留一个连接";
+                            ? "媒体音量为零，请用音量键调高"
+                            : "请只连接一副耳机";
             block("OUTPUT_UNAVAILABLE", reason);
             return;
         }
@@ -150,13 +150,13 @@ public final class PrivatePlaybackEngine {
         state = State.PREPARING_SILENT;
         notifyState(
                 outputMode == SmartOutputPolicy.Mode.PRIVATE_HEADSET
-                        ? "耳机模式以双层静音准备"
-                        : "智能输出正在建立系统媒体播放");
+                        ? "正在检查耳机"
+                        : "正在检查扬声器");
         if (!requestAudioFocus()) {
-            block("AUDIO_FOCUS_UNAVAILABLE", "当前无法获得音频焦点");
+            block("AUDIO_FOCUS_UNAVAILABLE", "暂时无法播放，请稍后重试");
             return;
         }
-        notifyState("播放器以双层静音启动");
+        notifyState("正在静音检查");
         createSilentRecordingPlayer();
     }
 
@@ -231,7 +231,7 @@ public final class PrivatePlaybackEngine {
                     });
             if (outputMode == SmartOutputPolicy.Mode.PRIVATE_HEADSET
                     && !mediaPlayer.setPreferredDevice(targetDevice)) {
-                block("PREFERRED_ROUTE_REJECTED", "Android 拒绝目标耳机路由请求");
+                block("PREFERRED_ROUTE_REJECTED", "系统无法切换到耳机");
                 return;
             }
             mediaPlayer.addOnRoutingChangedListener(routingListener, mainHandler);
@@ -248,10 +248,10 @@ public final class PrivatePlaybackEngine {
         state = State.VERIFYING_ROUTE;
         routeDeadlineMs = SystemClock.elapsedRealtime() + ROUTE_TIMEOUT_MS;
         if (outputMode == SmartOutputPolicy.Mode.PUBLIC_MEDIA) {
-            notifyState("正在确认系统媒体外放路由");
+            notifyState("正在确认扬声器输出");
             mainHandler.postDelayed(smartOutputPoller, ROUTE_SETTLE_MS);
         } else {
-            notifyState("正在读取播放器实际耳机路由");
+            notifyState("正在确认耳机输出");
             mainHandler.postDelayed(routePoller, ROUTE_SETTLE_MS);
         }
     }
@@ -277,7 +277,7 @@ public final class PrivatePlaybackEngine {
             if (state == State.VERIFYING_ROUTE && SystemClock.elapsedRealtime() < routeDeadlineMs) {
                 mainHandler.postDelayed(routePoller, 50L);
             } else {
-                block("ROUTE_TIMEOUT", "无法在安全窗口内验证实际输出");
+                block("ROUTE_TIMEOUT", "未能及时确认耳机输出");
             }
             return;
         }
@@ -291,7 +291,7 @@ public final class PrivatePlaybackEngine {
                         snapshot.personalOutputTypes().size(),
                         true)
                 != SmartOutputPolicy.Mode.PRIVATE_HEADSET) {
-            block("UNSAFE_ROUTE", "当前媒体输出与唯一目标耳机不一致");
+            block("UNSAFE_ROUTE", "播放设备与所连耳机不符");
             return;
         }
         latencyTracker.onRouteVerifiedSafe();
@@ -353,7 +353,7 @@ public final class PrivatePlaybackEngine {
             muteNow();
             state = State.VERIFYING_ROUTE;
             routeDeadlineMs = SystemClock.elapsedRealtime() + ROUTE_TIMEOUT_MS;
-            notifyState("路由信号到达，已静音并重新验证实际输出");
+            notifyState("输出变化，正在静音复查");
             mainHandler.removeCallbacks(routePoller);
             mainHandler.postDelayed(routePoller, ROUTE_SETTLE_MS);
         } else if (state == State.VERIFYING_ROUTE) {
@@ -380,7 +380,7 @@ public final class PrivatePlaybackEngine {
             muteNow();
             state = State.VERIFYING_ROUTE;
             routeDeadlineMs = SystemClock.elapsedRealtime() + ROUTE_TIMEOUT_MS;
-            notifyState("输出发生变化，已静音并重新选择智能输出");
+            notifyState("输出变化，正在静音复查");
         }
         mainHandler.removeCallbacks(smartOutputPoller);
         mainHandler.postDelayed(smartOutputPoller, ROUTE_SETTLE_MS);
@@ -404,7 +404,7 @@ public final class PrivatePlaybackEngine {
                 if (SystemClock.elapsedRealtime() < routeDeadlineMs) {
                     mainHandler.postDelayed(smartOutputPoller, 50L);
                 } else {
-                    block("PUBLIC_ROUTE_TIMEOUT", "无法在安全窗口内确认系统媒体外放");
+                    block("PUBLIC_ROUTE_TIMEOUT", "未能及时确认扬声器输出");
                 }
                 return;
             }
@@ -427,20 +427,20 @@ public final class PrivatePlaybackEngine {
             return;
         }
         if (next != SmartOutputPolicy.Mode.PRIVATE_HEADSET) {
-            block("AMBIGUOUS_OUTPUT", "耳机接入后目标不唯一，声音已阻断");
+            block("AMBIGUOUS_OUTPUT", "连接了多个耳机，声音已阻断");
             return;
         }
         targetDevice = snapshot.preferredTarget();
         AudioRouting router = activeRouter();
         if (router == null || !router.setPreferredDevice(targetDevice)) {
-            block("PREFERRED_ROUTE_REJECTED", "耳机接入后 Android 拒绝目标路由请求");
+            block("PREFERRED_ROUTE_REJECTED", "系统无法切换到耳机");
             return;
         }
         outputMode = SmartOutputPolicy.Mode.PRIVATE_HEADSET;
         verificationLevel = "未验证";
         state = State.VERIFYING_ROUTE;
         routeDeadlineMs = SystemClock.elapsedRealtime() + ROUTE_TIMEOUT_MS;
-        notifyState("检测到耳机，已停止外放并验证耳机实际路由");
+        notifyState("已停止外放，正在确认耳机输出");
         mainHandler.removeCallbacks(routePoller);
         mainHandler.postDelayed(routePoller, ROUTE_SETTLE_MS);
     }

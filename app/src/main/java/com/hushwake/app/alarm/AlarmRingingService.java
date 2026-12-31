@@ -19,6 +19,7 @@ import com.hushwake.app.data.AppPreferences;
 import com.hushwake.app.domain.Alarm;
 import com.hushwake.app.noise.WhiteNoiseService;
 import com.hushwake.app.noise.NoiseSessionStore;
+import com.hushwake.app.ui.Ui;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -129,6 +130,10 @@ public final class AlarmRingingService extends Service
             String verificationLevel,
             long muteLatencyMs) {
         if (finished && state == PrivatePlaybackEngine.State.STOPPED) return;
+        if (state == PrivatePlaybackEngine.State.AUDIBLE
+                && ("强验证".equals(verificationLevel) || "兼容验证".equals(verificationLevel))) {
+            detail += " · " + verificationLevel;
+        }
         currentDetail = detail;
         currentVerification = verificationLevel;
         currentMuteLatency = muteLatencyMs;
@@ -139,7 +144,7 @@ public final class AlarmRingingService extends Service
         }
         android.app.NotificationManager notifications =
                 getSystemService(android.app.NotificationManager.class);
-        notifications.notify(NOTIFICATION_ID, notification(detail));
+        notifications.notify(NOTIFICATION_ID, notification(Ui.detail(detail)));
         broadcastState(state.name(), detail);
     }
 
@@ -203,7 +208,7 @@ public final class AlarmRingingService extends Service
                         .build();
         Notification.Builder builder =
                 new Notification.Builder(this, HushWakeApplication.ALARM_CHANNEL)
-                        .setSmallIcon(R.drawable.ic_launcher)
+                        .setSmallIcon(R.drawable.ic_nav_alarm)
                         .setContentTitle(
                                 alarm == null || alarm.label().isBlank() ? "悄醒" : alarm.label())
                         .setContentText(detail)

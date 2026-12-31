@@ -3,18 +3,23 @@ package com.hushwake.app;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.content.res.Configuration;
+import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.RippleDrawable;
 import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
+import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.NumberPicker;
 import android.widget.ScrollView;
@@ -40,6 +45,8 @@ import java.util.List;
 public final class EditAlarmActivity extends Activity {
     public static final String EXTRA_ALARM_ID = "edit_alarm_id";
 
+    private static final String MEDIA_NOTE = "试听和响铃使用系统媒体音量";
+
     private AlarmRepository repository;
     private AppPreferences preferences;
     private Alarm existing;
@@ -49,6 +56,10 @@ public final class EditAlarmActivity extends Activity {
     private EditText label;
     private final TextView[] weekdayChoices = new TextView[7];
     private int repeatMask;
+    private TextView repeatSummary;
+    private TextView previewHint;
+    private TextView previewStatus;
+    private TextView stopButton;
     private final List<TextView> soundChoices = new ArrayList<>();
     private String selectedSoundId = "soft_chime";
     private final Handler previewHandler = new Handler(Looper.getMainLooper());
@@ -68,199 +79,261 @@ public final class EditAlarmActivity extends Activity {
         minute = existing == null ? suggested.minute() : existing.minute();
         configureWindow();
         setContentView(buildScreen());
-        bind(existing);
+        bind(existing, state);
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putInt("hour", hour);
+        state.putInt("minute", minute);
+        state.putInt("repeat", repeatMask);
+        state.putString("label", label.getText().toString());
+        state.putString("sound", selectedSoundId);
     }
 
     private View buildScreen() {
+        LinearLayout screen = column();
+        screen.setBackgroundColor(Ui.INK);
+        screen.setOnApplyWindowInsetsListener(
+                (view, insets) -> {
+                    android.graphics.Insets bars =
+                            insets.getInsets(
+                                    WindowInsets.Type.systemBars()
+                                            | WindowInsets.Type.displayCutout()
+                                            | WindowInsets.Type.ime());
+                    int width = getWindowManager().getCurrentWindowMetrics().getBounds().width();
+                    int side = Math.max(0, (width - Ui.dp(this, 640)) / 2);
+                    view.setPadding(Math.max(side, bars.left), bars.top,
+                            Math.max(side, bars.right), bars.bottom);
+                    return insets;
+                });
         ScrollView scroll = new ScrollView(this);
-        scroll.setBackground(Ui.pageBackground(this));
-        scroll.setFillViewport(true);
+        scroll.setVerticalScrollBarEnabled(false);
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        if (Build.VERSION.SDK_INT >= 35) {
-            scroll.setOnApplyWindowInsetsListener(
-                    (view, insets) -> {
-                        android.graphics.Insets bars =
-                                insets.getInsets(WindowInsets.Type.statusBars());
-                        view.setPadding(0, bars.top, 0, 0);
-                        return insets;
-                    });
-        }
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(Ui.dp(this, 20), Ui.dp(this, 16), Ui.dp(this, 20), Ui.dp(this, 40));
+        screen.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        LinearLayout root = column();
         scroll.addView(root, new ScrollView.LayoutParams(-1, -2));
+        root.addView(timeHeader());
 
-        TextView back = Ui.text(this, "‹  返回闹钟", 13, Ui.MUTED, Ui.medium());
-        back.setGravity(Gravity.CENTER);
-        back.setPadding(
-                Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 8));
-        back.setBackground(Ui.round(this, Ui.GLASS, 16, Ui.LINE));
-        back.setOnClickListener(v -> finish());
-        root.addView(back, new LinearLayout.LayoutParams(-2, -2));
-        root.addView(Ui.space(this, 20));
-        root.addView(Ui.eyebrow(this, existing == null ? "新闹钟" : "编辑闹钟"));
-        TextView title =
-                Ui.text(
-                        this,
-                        existing == null ? "几点叫醒你？" : "调整这次提醒",
-                        29,
-                        Ui.PAPER,
-                        Ui.bold());
-        title.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 18));
-        root.addView(title);
-
+        int gutter = Ui.dp(this, 20);
+        LinearLayout form = column();
+        form.setPadding(gutter, 0, gutter, Ui.dp(this, 14));
+        root.addView(form);
         if (!preferences.oemAutostartConfirmed(Build.MANUFACTURER)) {
             oemAutostartWarning = buildOemAutostartWarning();
-            root.addView(oemAutostartWarning);
-            root.addView(Ui.space(this, 14));
+            form.addView(oemAutostartWarning);
         }
+        addSchedule(form);
+        form.addView(Ui.space(this, 14));
+        addSounds(form);
 
-        LinearLayout timeCard = Ui.card(this, Ui.RAISED);
-        timeCard.setBackground(
-                Ui.gradient(
-                        this,
-                        Ui.ACID_SOFT,
-                        Ui.PANEL,
-                        26,
-                        android.graphics.Color.rgb(100, 72, 35)));
-        timeCard.setPadding(
-                Ui.dp(this, 20), Ui.dp(this, 16), Ui.dp(this, 20), Ui.dp(this, 16));
-        TextView timeLabel = Ui.text(this, "唤醒时间", 12, Ui.ACID, Ui.medium());
-        timeLabel.setLetterSpacing(0.08f);
-        timeCard.addView(timeLabel);
-        LinearLayout timeRow = new LinearLayout(this);
-        timeRow.setGravity(Gravity.CENTER_VERTICAL);
-        timeValue = Ui.text(this, "00:00", 52, Ui.PAPER, Ui.display());
-        timeRow.addView(timeValue, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView change = Ui.text(this, "调整  ›", 14, Ui.ACID, Typeface.DEFAULT_BOLD);
-        timeRow.addView(change);
-        timeCard.addView(timeRow);
-        TextView timeHint =
-                Ui.text(this, "上下滚动小时与分钟，也可以快速设为稍后", 12, Ui.MUTED, Typeface.DEFAULT);
-        timeCard.addView(timeHint);
-        timeCard.setOnClickListener(v -> showTimePicker());
-        root.addView(timeCard);
-        root.addView(Ui.space(this, 14));
+        LinearLayout dock = column();
+        dock.setPadding(gutter, Ui.dp(this, 10), gutter, Ui.dp(this, 14));
+        Button save = Ui.button(this,
+                existing != null && !existing.enabled() ? "保存并开启" : "保存闹钟", true);
+        save.setOnClickListener(v -> save());
+        dock.addView(save);
+        screen.addView(dock);
+        return screen;
+    }
 
-        LinearLayout schedule = Ui.card(this, Ui.GLASS);
-        schedule.addView(sectionTitle("时间与重复", "选择日期规则，留空就是仅响一次。"));
+    private LinearLayout column() {
+        LinearLayout column = new LinearLayout(this);
+        column.setOrientation(LinearLayout.VERTICAL);
+        return column;
+    }
+
+    private View timeHeader() {
+        LinearLayout header = column();
+        int side = Ui.dp(this, 20);
+        header.setPadding(side, Ui.dp(this, 4), side, Ui.dp(this, 12));
+        LinearLayout toolbar = new LinearLayout(this);
+        toolbar.setGravity(Gravity.CENTER_VERTICAL);
+        TextView cancel = textAction("取消", Ui.PAPER);
+        cancel.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        cancel.setOnClickListener(v -> finish());
+        toolbar.addView(cancel, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView title = Ui.text(this, existing == null ? "新闹钟" : "编辑闹钟", 18, Ui.PAPER, Ui.medium());
+        title.setAccessibilityHeading(true);
+        title.setGravity(Gravity.CENTER);
+        toolbar.addView(title, new LinearLayout.LayoutParams(0, -2, 2));
+        TextView delete = textAction("删除", Ui.DANGER);
+        delete.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        delete.setContentDescription("删除闹钟");
+        delete.setVisibility(existing == null ? View.INVISIBLE : View.VISIBLE);
+        delete.setOnClickListener(v -> confirmDelete());
+        toolbar.addView(delete, new LinearLayout.LayoutParams(0, -2, 1));
+        header.addView(toolbar);
+
+        LinearLayout time = column();
+        time.setPadding(0, Ui.dp(this, 15), 0, 0);
+        time.addView(Ui.text(this, "唤醒时间", 14, Ui.PAPER, Ui.medium()));
+        timeValue = Ui.text(this, "", 64, Ui.PAPER, Ui.display());
+        timeValue.setIncludeFontPadding(false);
+        timeValue.setLetterSpacing(-.035f);
+        timeValue.setFontFeatureSettings("tnum");
+        timeValue.setMaxLines(1);
+        timeValue.setAutoSizeTextTypeUniformWithConfiguration(
+                32, 68, 1, TypedValue.COMPLEX_UNIT_DIP);
+        time.addView(timeValue, new LinearLayout.LayoutParams(-1, Ui.dp(this, 84)));
+        TextView change = Ui.text(this, "调整时间", 14, Ui.ACID, Ui.medium());
+        change.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_edit_time, 0);
+        change.setCompoundDrawableTintList(ColorStateList.valueOf(Ui.ACID));
+        change.setCompoundDrawablePadding(Ui.dp(this, 5));
+        time.addView(change, new LinearLayout.LayoutParams(-2, -2));
+        time.setOnClickListener(v -> showTimePicker());
+        header.addView(time);
+        return Ui.landscape(this, R.drawable.wake_dawn, header, 224, 0);
+    }
+
+    private TextView textAction(String value, int color) {
+        TextView action = Ui.text(this, value, 15, color, Ui.medium());
+        action.setMinHeight(Ui.dp(this, 48));
+        action.setMinWidth(Ui.dp(this, 48));
+        action.setGravity(Gravity.CENTER);
+        action.setBackground(new RippleDrawable(
+                ColorStateList.valueOf(0x22FFFFFF), null, Ui.round(this, Ui.PAPER, 14, Ui.PAPER)));
+        return action;
+    }
+
+    private void addSchedule(LinearLayout form) {
+        LinearLayout field = new LinearLayout(this);
+        field.setGravity(Gravity.CENTER_VERTICAL);
+        field.setBackground(Ui.round(this, Ui.PANEL, 16, Color.TRANSPARENT));
+        field.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 16), 0);
+        TextView caption = Ui.text(this, "标签", 15, Ui.PAPER, Ui.medium());
+        field.addView(caption);
         label = new EditText(this);
-        label.setHint("标签（可选）");
+        label.setId(View.generateViewId());
+        caption.setLabelFor(label.getId());
+        label.setHint("选填");
         label.setHintTextColor(Ui.MUTED);
         label.setTextColor(Ui.PAPER);
         label.setTextSize(15);
+        label.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
         label.setSingleLine(true);
-        label.setMaxLines(1);
-        label.setBackground(Ui.round(this, Ui.RAISED, 16, Ui.LINE));
-        label.setPadding(
-                Ui.dp(this, 13), Ui.dp(this, 11), Ui.dp(this, 13), Ui.dp(this, 11));
-        LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(-1, -2);
-        labelParams.topMargin = Ui.dp(this, 15);
-        label.setLayoutParams(labelParams);
-        schedule.addView(label);
-        TextView repeatLabel = Ui.text(this, "重复", 12, Ui.MUTED, Ui.medium());
-        repeatLabel.setPadding(0, Ui.dp(this, 16), 0, Ui.dp(this, 7));
-        schedule.addView(repeatLabel);
+        label.setImeOptions(EditorInfo.IME_ACTION_DONE);
+        label.setBackground(null);
+        label.setMinHeight(Ui.dp(this, 54));
+        label.setPadding(Ui.dp(this, 12), Ui.dp(this, 8), 0, Ui.dp(this, 8));
+        field.addView(label, new LinearLayout.LayoutParams(0, -2, 1));
+        form.addView(field);
+
+        LinearLayout heading = new LinearLayout(this);
+        heading.setPadding(0, Ui.dp(this, 20), 0, Ui.dp(this, 10));
+        heading.setGravity(Gravity.CENTER_VERTICAL);
+        TextView repeat = Ui.text(this, "重复", 16, Ui.PAPER, Ui.medium());
+        repeat.setAccessibilityHeading(true);
+        heading.addView(repeat);
+        repeatSummary = Ui.text(this, "", 13, Ui.MUTED, Typeface.DEFAULT);
+        repeatSummary.setGravity(Gravity.END);
+        repeatSummary.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        heading.addView(repeatSummary, new LinearLayout.LayoutParams(0, -2, 1));
+        form.addView(heading);
+
         LinearLayout days = new LinearLayout(this);
-        days.setOrientation(LinearLayout.HORIZONTAL);
-        String[] labels = {"一", "二", "三", "四", "五", "六", "日"};
-        for (int i = 0; i < labels.length; i++) {
-            TextView choice = Ui.choice(this, labels[i], false);
+        days.setBaselineAligned(false);
+        for (int i = 0; i < weekdayChoices.length; i++) {
+            String name = "一二三四五六日".substring(i, i + 1);
+            TextView choice = Ui.choice(this, name, false);
+            choice.setPadding(0, Ui.dp(this, 7), 0, Ui.dp(this, 7));
+            choice.setMinHeight(Ui.dp(this, 48));
+            choice.setTextSize(15);
+            choice.setContentDescription("周" + name);
             int dayIndex = i;
             choice.setOnClickListener(v -> toggleWeekday(dayIndex));
-            LinearLayout.LayoutParams dayParams = new LinearLayout.LayoutParams(0, -2, 1);
-            if (i > 0) dayParams.leftMargin = Ui.dp(this, 5);
-            days.addView(choice, dayParams);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -2, 1);
+            if (i > 0) params.leftMargin = Ui.dp(this, 5);
+            days.addView(choice, params);
             weekdayChoices[i] = choice;
         }
-        schedule.addView(days);
-        root.addView(schedule);
-        root.addView(Ui.space(this, 14));
+        form.addView(days);
+    }
 
-        LinearLayout soundCard = Ui.card(this, Ui.GLASS);
-        soundCard.addView(sectionTitle("铃声库", "左右滑动浏览真实录音；点选试听，再点一次重播。"));
-        HorizontalScrollView soundStrip = new HorizontalScrollView(this);
-        soundStrip.setHorizontalScrollBarEnabled(false);
-        soundStrip.setClipToPadding(false);
-        LinearLayout sounds = new LinearLayout(this);
-        sounds.setOrientation(LinearLayout.HORIZONTAL);
-        List<AlarmSoundCatalog.Item> alarmSounds = AlarmSoundCatalog.all();
-        for (int i = 0; i < alarmSounds.size(); i++) {
-            AlarmSoundCatalog.Item item = alarmSounds.get(i);
-            TextView choice = alarmSoundChoice(item, false);
-            String soundId = item.id();
-            choice.setOnClickListener(v -> selectSound(soundId, true));
-            LinearLayout.LayoutParams choiceParams =
-                    new LinearLayout.LayoutParams(Ui.dp(this, 132), Ui.dp(this, 104));
-            if (i > 0) choiceParams.leftMargin = Ui.dp(this, 8);
-            sounds.addView(choice, choiceParams);
-            soundChoices.add(choice);
-        }
-        sounds.setPadding(0, Ui.dp(this, 14), 0, 0);
-        soundStrip.addView(sounds, new HorizontalScrollView.LayoutParams(-2, -1));
-        soundCard.addView(soundStrip, new LinearLayout.LayoutParams(-1, Ui.dp(this, 118)));
-        TextView media =
-                Ui.text(
-                        this,
-                        "试听和正式响铃都跟随手机媒体音量。",
-                        13,
-                        Ui.PAPER,
-                        Typeface.DEFAULT);
-        media.setPadding(0, Ui.dp(this, 14), 0, 0);
-        soundCard.addView(media);
-        root.addView(soundCard);
-        root.addView(Ui.space(this, 18));
+    private void addSounds(LinearLayout form) {
+        LinearLayout heading = new LinearLayout(this);
+        heading.setGravity(Gravity.CENTER_VERTICAL);
+        TextView title = Ui.text(this, "铃声", 16, Ui.PAPER, Ui.medium());
+        title.setAccessibilityHeading(true);
+        heading.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+        previewHint = Ui.text(this, "点选试听 5 秒", 13, Ui.MUTED, Typeface.DEFAULT);
+        previewHint.setGravity(Gravity.CENTER_VERTICAL);
+        previewHint.setMinHeight(Ui.dp(this, 48));
+        heading.addView(previewHint);
+        stopButton = textAction("停止试听", Ui.ACID);
+        stopButton.setOnClickListener(v -> stopPreview());
+        stopButton.setVisibility(View.GONE);
+        heading.addView(stopButton);
+        form.addView(heading);
 
-        Button save = Ui.button(this, "保存闹钟", true);
-        save.setOnClickListener(v -> save());
-        root.addView(save);
-        if (existing != null) {
-            Button delete = Ui.button(this, "删除闹钟", false);
-            delete.setTextColor(Ui.DANGER);
-            Ui.marginTop(delete, 10);
-            delete.setOnClickListener(v -> confirmDelete());
-            root.addView(delete);
+        List<AlarmSoundCatalog.Item> items = AlarmSoundCatalog.all();
+        Configuration config = getResources().getConfiguration();
+        int columns = config.screenWidthDp >= 300 * config.fontScale ? 2 : 1;
+        for (int i = 0; i < items.size(); i += columns) {
+            LinearLayout row = new LinearLayout(this);
+            row.setBaselineAligned(false);
+            if (i > 0) row.setPadding(0, Ui.dp(this, 8), 0, 0);
+            for (int j = 0; j < columns && i + j < items.size(); j++) {
+                AlarmSoundCatalog.Item item = items.get(i + j);
+                TextView sound = Ui.text(this, item.label(), 15, Ui.PAPER, Ui.medium());
+                sound.setMinHeight(Ui.dp(this, 54));
+                sound.setGravity(Gravity.CENTER_VERTICAL);
+                sound.setPadding(Ui.dp(this, 14), Ui.dp(this, 8), Ui.dp(this, 10), Ui.dp(this, 8));
+                sound.setCompoundDrawablePadding(Ui.dp(this, 8));
+                sound.setContentDescription(item.label() + "，" + item.note() + "，选择并试听");
+                sound.setOnClickListener(v -> selectSound(item.id(), true));
+                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -2, 1);
+                if (j > 0) params.leftMargin = Ui.dp(this, 8);
+                row.addView(sound, params);
+                soundChoices.add(sound);
+            }
+            form.addView(row);
         }
-        return scroll;
+        previewStatus = Ui.text(this, MEDIA_NOTE, 13, Ui.MUTED, Typeface.DEFAULT);
+        previewStatus.setPadding(0, Ui.dp(this, 12), 0, 0);
+        previewStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        form.addView(previewStatus);
     }
 
     private View buildOemAutostartWarning() {
-        LinearLayout card = Ui.card(this, Ui.GLASS);
-        card.setPadding(
-                Ui.dp(this, 15), Ui.dp(this, 13), Ui.dp(this, 15), Ui.dp(this, 13));
-        card.setBackground(Ui.round(this, Ui.GLASS, 20, Ui.ACID));
-        LinearLayout heading = new LinearLayout(this);
-        heading.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title = Ui.text(this, "!  自启动尚未确认", 13, Ui.ACID, Ui.bold());
-        heading.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView action = Ui.text(this, "去设置  ›", 12, Ui.ACID, Ui.bold());
-        heading.addView(action);
-        card.addView(heading);
-        TextView detail =
-                Ui.text(
-                        this,
-                        "未开启时，收起或退出应用后闹铃可能无法唤起。",
-                        12,
-                        Ui.MUTED,
-                        Typeface.DEFAULT);
-        detail.setPadding(0, Ui.dp(this, 5), 0, 0);
-        card.addView(detail);
-        card.setOnClickListener(v -> requestOemAutostart());
-        return card;
+        LinearLayout warning = new LinearLayout(this);
+        warning.setGravity(Gravity.CENTER_VERTICAL);
+        warning.setPadding(Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 12));
+        warning.setBackground(Ui.round(this, Ui.ACID_SOFT, 16, Color.TRANSPARENT));
+        LinearLayout copy = column();
+        copy.addView(Ui.text(this, "自启动待确认", 14, Ui.ACID, Ui.medium()));
+        TextView detail = Ui.text(this, "未开启时，后台闹钟可能不响", 13, Ui.PAPER, Typeface.DEFAULT);
+        detail.setPadding(0, Ui.dp(this, 4), 0, 0);
+        copy.addView(detail);
+        warning.addView(copy, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView action = Ui.text(this, "去设置", 14, Ui.ACID, Ui.medium());
+        action.setPadding(Ui.dp(this, 8), 0, 0, 0);
+        warning.addView(action);
+        warning.setOnClickListener(v -> requestOemAutostart());
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.bottomMargin = Ui.dp(this, 14);
+        warning.setLayoutParams(params);
+        return warning;
     }
 
-    private void bind(Alarm alarm) {
-        updateTime();
+    private void bind(Alarm alarm, Bundle state) {
         Alarm source = alarm == null ? Alarm.newDefault(hour, minute, System.currentTimeMillis()) : alarm;
-        label.setText(source.label());
-        repeatMask = source.repeatMask();
+        if (state != null) {
+            hour = state.getInt("hour", hour);
+            minute = state.getInt("minute", minute);
+        }
+        updateTime();
+        label.setText(state == null ? source.label() : state.getString("label", source.label()));
+        repeatMask = state == null ? source.repeatMask() : state.getInt("repeat", source.repeatMask());
         updateWeekdayChoices();
-        selectSound(source.soundId(), false);
+        selectSound(state == null ? source.soundId() : state.getString("sound", source.soundId()), false);
     }
 
     private void save() {
         String alarmLabel = label.getText().toString().trim();
         if (alarmLabel.codePointCount(0, alarmLabel.length()) > 30) {
+            label.requestFocus();
             label.setError("标签最多 30 个字符");
             return;
         }
@@ -283,7 +356,12 @@ public final class EditAlarmActivity extends Activity {
                                 || result.result() == AlarmScheduler.Result.DISABLED
                         ? ""
                         : result.detail());
-        Toast.makeText(this, result.detail(), Toast.LENGTH_SHORT).show();
+        String message = switch (result.result()) {
+            case SCHEDULED -> "闹钟已开启";
+            case FAILED -> "闹钟已保存，未能安排响铃";
+            default -> result.detail();
+        };
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
         setResult(RESULT_OK);
         finish();
     }
@@ -298,7 +376,7 @@ public final class EditAlarmActivity extends Activity {
         preferences.beginOemAutostartConfirmation(Build.MANUFACTURER);
         if (OemAutostartNavigator.open(this)) return;
         preferences.finishOemAutostartConfirmation(Build.MANUFACTURER, false);
-        Toast.makeText(this, "系统没有提供可打开的自启动或电池设置入口。", Toast.LENGTH_LONG).show();
+        Toast.makeText(this, "请在系统设置中检查自启动或电池选项", Toast.LENGTH_LONG).show();
     }
 
     private void showPendingOemAutostartConfirmation() {
@@ -308,49 +386,40 @@ public final class EditAlarmActivity extends Activity {
             return;
         }
         oemConfirmationDialogVisible = true;
-        AlertDialog dialog =
-                new AlertDialog.Builder(this)
-                        .setTitle("确认厂商自启动")
-                        .setMessage(
-                                "若需关闭应用后也正常唤起闹铃，请开启“自启动”、“允许后台启动”权限")
-                        .setPositiveButton(
-                                "已经开启",
-                                (ignoredDialog, which) -> {
-                                    preferences.finishOemAutostartConfirmation(
-                                            Build.MANUFACTURER, true);
-                                    if (oemAutostartWarning != null) {
-                                        oemAutostartWarning.setVisibility(View.GONE);
-                                    }
-                                })
-                        .setNegativeButton(
-                                "还没开启",
-                                (ignoredDialog, which) ->
-                                        preferences.finishOemAutostartConfirmation(
-                                                Build.MANUFACTURER, false))
-                        .create();
-        dialog.setOnDismissListener(ignored -> oemConfirmationDialogVisible = false);
-        dialog.show();
-        Ui.styleDialog(dialog);
+        Ui.showAutostartConfirmation(
+                this,
+                () -> {
+                    oemConfirmationDialogVisible = false;
+                    preferences.finishOemAutostartConfirmation(Build.MANUFACTURER, true);
+                    if (oemAutostartWarning != null) {
+                        oemAutostartWarning.setVisibility(View.GONE);
+                    }
+                },
+                () -> {
+                    oemConfirmationDialogVisible = false;
+                    preferences.finishOemAutostartConfirmation(Build.MANUFACTURER, false);
+                });
     }
 
     private void confirmDelete() {
+        stopPreview();
         AlertDialog dialog =
                 new AlertDialog.Builder(this)
-                .setTitle("删除这个闹钟？")
-                .setMessage("未来调度会取消；如果它正在响，也会立即停止。")
-                .setPositiveButton(
-                        "删除",
-                        (d, w) -> {
-                            new AlarmScheduler(this).cancel(existing.id());
-                            stopIfRinging(existing.id());
-                            repository.delete(existing.id());
-                            setResult(RESULT_OK);
-                            finish();
-                        })
-                .setNegativeButton("取消", null)
-                .create();
-        dialog.show();
+                        .setTitle("删除这个闹钟？")
+                        .setMessage("删除后不再提醒，正在响铃时会立即停止。")
+                        .setPositiveButton(
+                                "删除",
+                                (d, w) -> {
+                                    new AlarmScheduler(this).cancel(existing.id());
+                                    stopIfRinging(existing.id());
+                                    repository.delete(existing.id());
+                                    setResult(RESULT_OK);
+                                    finish();
+                                })
+                        .setNegativeButton("取消", null)
+                        .show();
         Ui.styleDialog(dialog);
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(Ui.DANGER);
     }
 
     private void stopIfRinging(long alarmId) {
@@ -363,131 +432,92 @@ public final class EditAlarmActivity extends Activity {
                         .putExtra(AlarmRingingService.EXTRA_STOP_ALARM_ID, alarmId));
     }
 
-    private View sectionTitle(String title, String detail) {
-        LinearLayout copy = new LinearLayout(this);
-        copy.setOrientation(LinearLayout.VERTICAL);
-        copy.addView(Ui.text(this, title, 18, Ui.PAPER, Ui.bold()));
-        TextView description = Ui.text(this, detail, 12, Ui.MUTED, Typeface.DEFAULT);
-        description.setPadding(0, Ui.dp(this, 3), 0, 0);
-        copy.addView(description);
-        return copy;
-    }
-
     private void updateTime() {
         timeValue.setText(AlarmTimeSelection.of(hour, minute).display());
     }
 
     private void showTimePicker() {
-        LinearLayout content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(
-                Ui.dp(this, 22), Ui.dp(this, 4), Ui.dp(this, 22), Ui.dp(this, 10));
-
-        TextView guidance =
-                Ui.text(this, "上下滑动数字，或选择一个常用时段", 13, Ui.MUTED, Typeface.DEFAULT);
-        guidance.setPadding(0, 0, 0, Ui.dp(this, 12));
-        content.addView(guidance);
-
-        TextView preview =
-                Ui.text(
-                        this,
-                        AlarmTimeSelection.of(hour, minute).display(),
-                        38,
-                        Ui.ACID,
-                        Ui.display());
-        preview.setGravity(Gravity.CENTER);
-        preview.setPadding(0, 0, 0, Ui.dp(this, 8));
-        content.addView(preview);
-
-        NumberPicker hourPicker = timeWheel(0, 23, hour);
-        NumberPicker minutePicker = timeWheel(0, 59, minute);
-        NumberPicker.OnValueChangeListener refresh =
-                (picker, oldValue, newValue) ->
-                        preview.setText(
-                                AlarmTimeSelection.of(
-                                                hourPicker.getValue(), minutePicker.getValue())
-                                        .display());
-        hourPicker.setOnValueChangedListener(refresh);
-        minutePicker.setOnValueChangedListener(refresh);
-
+        stopPreview();
+        LinearLayout content = column();
+        content.setPadding(Ui.dp(this, 16), Ui.dp(this, 14), Ui.dp(this, 16), Ui.dp(this, 8));
+        NumberPicker hours = timeWheel(23, hour, "小时");
+        NumberPicker minutes = timeWheel(59, minute, "分钟");
         LinearLayout wheels = new LinearLayout(this);
         wheels.setGravity(Gravity.CENTER);
-        wheels.addView(timeWheelColumn("小时", hourPicker), new LinearLayout.LayoutParams(0, -2, 1));
-        TextView colon = Ui.text(this, ":", 30, Ui.MUTED, Ui.display());
+        wheels.addView(hours, new LinearLayout.LayoutParams(0, Ui.dp(this, 154), 1));
+        TextView colon = Ui.text(this, ":", 32, Ui.ACID, Ui.display());
         colon.setGravity(Gravity.CENTER);
-        wheels.addView(colon, new LinearLayout.LayoutParams(Ui.dp(this, 28), -1));
-        wheels.addView(
-                timeWheelColumn("分钟", minutePicker), new LinearLayout.LayoutParams(0, -2, 1));
+        colon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        wheels.addView(colon, new LinearLayout.LayoutParams(Ui.dp(this, 32), -1));
+        wheels.addView(minutes, new LinearLayout.LayoutParams(0, Ui.dp(this, 154), 1));
         content.addView(wheels);
+        content.addView(Ui.space(this, 16));
 
-        TextView quickLabel = Ui.text(this, "快速设置", 12, Ui.MUTED, Ui.medium());
-        quickLabel.setPadding(0, Ui.dp(this, 12), 0, Ui.dp(this, 7));
-        content.addView(quickLabel);
-        LinearLayout quickRow = new LinearLayout(this);
-        quickRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout shortcuts = new LinearLayout(this);
+        shortcuts.setBaselineAligned(false);
+        Configuration config = getResources().getConfiguration();
+        boolean stack = config.fontScale > 1.3f || config.screenWidthDp < 320;
+        shortcuts.setOrientation(stack ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         int[] offsets = {15, 30, 60};
         String[] labels = {"15 分钟后", "30 分钟后", "1 小时后"};
         for (int i = 0; i < offsets.length; i++) {
             TextView choice = Ui.choice(this, labels[i], false);
+            choice.setMinHeight(Ui.dp(this, 48));
+            choice.setPadding(Ui.dp(this, 2), Ui.dp(this, 6), Ui.dp(this, 2), Ui.dp(this, 6));
             int offset = offsets[i];
             choice.setOnClickListener(
                     v -> {
-                        AlarmTimeSelection quick =
-                                AlarmTimeSelection.after(LocalTime.now(), offset);
-                        hourPicker.setValue(quick.hour());
-                        minutePicker.setValue(quick.minute());
-                        preview.setText(quick.display());
+                        AlarmTimeSelection quick = AlarmTimeSelection.after(LocalTime.now(), offset);
+                        hours.setValue(quick.hour());
+                        minutes.setValue(quick.minute());
                     });
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -2, 1);
-            if (i > 0) params.leftMargin = Ui.dp(this, 6);
-            quickRow.addView(choice, params);
+            LinearLayout.LayoutParams params =
+                    stack ? new LinearLayout.LayoutParams(-1, -2) : new LinearLayout.LayoutParams(0, -2, 1);
+            if (i > 0) {
+                if (stack) params.topMargin = Ui.dp(this, 6);
+                else params.leftMargin = Ui.dp(this, 6);
+            }
+            shortcuts.addView(choice, params);
         }
-        content.addView(quickRow);
+        content.addView(shortcuts);
 
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(content);
         AlertDialog dialog =
                 new AlertDialog.Builder(this)
                         .setTitle("设置唤醒时间")
-                        .setView(content)
+                        .setView(scroll)
                         .setNegativeButton("取消", null)
                         .setPositiveButton(
                                 "完成",
                                 (ignored, which) -> {
-                                    hour = hourPicker.getValue();
-                                    minute = minutePicker.getValue();
+                                    hour = hours.getValue();
+                                    minute = minutes.getValue();
                                     updateTime();
                                 })
-                        .create();
-        dialog.setOnShowListener(
-                ignored -> Ui.styleDialog(dialog));
-        dialog.show();
+                        .show();
+        Ui.styleDialog(dialog);
     }
 
-    private NumberPicker timeWheel(int min, int max, int value) {
+    private NumberPicker timeWheel(int max, int value, String name) {
         NumberPicker picker = new NumberPicker(this);
-        picker.setMinValue(min);
+        picker.setMinValue(0);
         picker.setMaxValue(max);
         picker.setValue(value);
         picker.setWrapSelectorWheel(true);
         picker.setDescendantFocusability(NumberPicker.FOCUS_BLOCK_DESCENDANTS);
+        picker.setContentDescription(name);
         picker.setTextColor(Ui.PAPER);
-        String[] displayed = new String[max - min + 1];
+        float size = TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_SP, 24, getResources().getDisplayMetrics());
+        picker.setTextSize(Math.min(size, Ui.dp(this, 34)));
+        String[] displayed = new String[max + 1];
         for (int i = 0; i < displayed.length; i++) {
-            displayed[i] = String.format(java.util.Locale.ROOT, "%02d", min + i);
+            displayed[i] = String.format(java.util.Locale.ROOT, "%02d", i);
         }
         picker.setDisplayedValues(displayed);
-        picker.setBackground(Ui.round(this, Ui.RAISED, 18, Ui.LINE));
+        picker.setBackground(Ui.round(this, Ui.GLASS, 16, Color.TRANSPARENT));
         return picker;
-    }
-
-    private LinearLayout timeWheelColumn(String label, NumberPicker picker) {
-        LinearLayout column = new LinearLayout(this);
-        column.setOrientation(LinearLayout.VERTICAL);
-        TextView heading = Ui.text(this, label, 12, Ui.MUTED, Ui.medium());
-        heading.setGravity(Gravity.CENTER);
-        heading.setPadding(0, 0, 0, Ui.dp(this, 5));
-        column.addView(heading);
-        column.addView(picker, new LinearLayout.LayoutParams(-1, Ui.dp(this, 132)));
-        return column;
     }
 
     private void selectSound(String soundId, boolean userInitiated) {
@@ -496,42 +526,21 @@ public final class EditAlarmActivity extends Activity {
         selectedSoundId = decision.soundId();
         List<AlarmSoundCatalog.Item> items = AlarmSoundCatalog.all();
         for (int i = 0; i < items.size(); i++) {
-            setAlarmSoundChoiceSelected(
-                    soundChoices.get(i), items.get(i), items.get(i).id().equals(selectedSoundId));
+            boolean selected = items.get(i).id().equals(selectedSoundId);
+            TextView choice = soundChoices.get(i);
+            choice.setSelected(selected);
+            choice.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                    selected ? R.drawable.ic_check : R.drawable.ic_play, 0, 0, 0);
+            choice.setCompoundDrawableTintList(ColorStateList.valueOf(selected ? Ui.ACID : Ui.MUTED));
+            choice.setTextColor(selected ? Ui.ACID : Ui.PAPER);
+            choice.setBackground(
+                    new RippleDrawable(
+                            ColorStateList.valueOf(0x21FFFFFF),
+                            Ui.round(this, selected ? Ui.ACID_SOFT : Ui.PANEL, 16,
+                                    selected ? Ui.ACID : Color.TRANSPARENT),
+                            null));
         }
         if (decision.previewNow()) startPreview();
-    }
-
-    private TextView alarmSoundChoice(AlarmSoundCatalog.Item item, boolean selected) {
-        TextView choice =
-                Ui.text(
-                        this,
-                        item.symbol() + "\n" + item.label() + "\n" + item.note(),
-                        13,
-                        selected ? Ui.ACID : Ui.PAPER,
-                        Ui.medium());
-        choice.setGravity(Gravity.CENTER);
-        choice.setLineSpacing(Ui.dp(this, 2), 1f);
-        choice.setPadding(Ui.dp(this, 8), Ui.dp(this, 10), Ui.dp(this, 8), Ui.dp(this, 10));
-        choice.setBackground(
-                Ui.round(
-                        this,
-                        selected ? Ui.ACID_SOFT : Ui.RAISED,
-                        20,
-                        selected ? Ui.ACID : Ui.LINE));
-        return choice;
-    }
-
-    private void setAlarmSoundChoiceSelected(
-            TextView choice, AlarmSoundCatalog.Item item, boolean selected) {
-        choice.setText(item.symbol() + "\n" + item.label() + "\n" + item.note());
-        choice.setTextColor(selected ? Ui.ACID : Ui.PAPER);
-        choice.setBackground(
-                Ui.round(
-                        this,
-                        selected ? Ui.ACID_SOFT : Ui.RAISED,
-                        20,
-                        selected ? Ui.ACID : Ui.LINE));
     }
 
     private void toggleWeekday(int index) {
@@ -541,9 +550,17 @@ public final class EditAlarmActivity extends Activity {
 
     private void updateWeekdayChoices() {
         for (int i = 0; i < weekdayChoices.length; i++) {
-            Ui.setChoiceSelected(
-                    weekdayChoices[i], (repeatMask & Alarm.weekdayBit(i + 1)) != 0);
+            boolean checked = (repeatMask & Alarm.weekdayBit(i + 1)) != 0;
+            weekdayChoices[i].setSelected(checked);
+            Ui.setChoiceSelected(weekdayChoices[i], checked);
         }
+        repeatSummary.setText(switch (repeatMask) {
+            case 0 -> "仅一次";
+            case 31 -> "周一至周五";
+            case 96 -> "周末";
+            case 127 -> "每天";
+            default -> "每周 " + Integer.bitCount(repeatMask) + " 天";
+        });
     }
 
     @Override
@@ -554,6 +571,7 @@ public final class EditAlarmActivity extends Activity {
 
     private void startPreview() {
         stopPreview();
+        showPreviewControls(true);
         previewEngine =
                 new PrivatePlaybackEngine(
                         this,
@@ -563,23 +581,47 @@ public final class EditAlarmActivity extends Activity {
                                 35,
                                 0),
                         (state, detail, verification, muteLatencyMs) -> {
-                            if (state == PrivatePlaybackEngine.State.BLOCKED) {
-                                Toast.makeText(this, detail, Toast.LENGTH_SHORT).show();
+                            switch (state) {
+                                case PREPARING_SILENT, VERIFYING_ROUTE ->
+                                        previewStatus.setText("正在检查声音输出…");
+                                case AUDIBLE ->
+                                        previewStatus.setText(getString(R.string.preview_playing,
+                                                AlarmSoundCatalog.find(selectedSoundId).label()));
+                                case BLOCKED -> {
+                                    showPreviewControls(false);
+                                    String reason = Ui.detail(detail);
+                                    previewStatus.setTextColor(Ui.DANGER);
+                                    previewStatus.setText(getString(R.string.preview_blocked, reason));
+                                    Toast.makeText(this, reason, Toast.LENGTH_LONG).show();
+                                }
+                                default -> { }
                             }
                         });
         previewEngine.start();
         previewHandler.postDelayed(this::stopPreview, 5_000L);
     }
 
+    private void showPreviewControls(boolean active) {
+        previewHint.setVisibility(active ? View.GONE : View.VISIBLE);
+        stopButton.setVisibility(active ? View.VISIBLE : View.GONE);
+        previewStatus.setTextColor(Ui.MUTED);
+        previewStatus.setText(MEDIA_NOTE);
+    }
+
     private void stopPreview() {
         previewHandler.removeCallbacksAndMessages(null);
         PrivatePlaybackEngine current = previewEngine;
         previewEngine = null;
-        if (current != null) current.release();
+        if (current != null) {
+            // Leave the reason visible after a blocked preview, even when its timer expires.
+            if (current.state() != PrivatePlaybackEngine.State.BLOCKED) showPreviewControls(false);
+            current.release();
+        }
     }
 
     private void configureWindow() {
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
+        getWindow().setDecorFitsSystemWindows(false);
         getWindow().setStatusBarColor(Ui.INK);
         getWindow().setNavigationBarColor(Ui.INK);
         getWindow().setNavigationBarContrastEnforced(false);

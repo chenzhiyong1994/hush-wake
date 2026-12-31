@@ -23,17 +23,25 @@ function Invoke-Adb {
 function Get-UiXml {
     Invoke-Adb -Arguments @("shell", "uiautomator", "dump", $remoteDump) | Out-Null
     Invoke-Adb -Arguments @("pull", $remoteDump, $localDump) | Out-Null
-    return [xml](Get-Content -LiteralPath $localDump -Raw)
+    return [xml](Get-Content -LiteralPath $localDump -Raw -Encoding UTF8)
 }
 
 function Find-UiNode {
     param([Parameter(Mandatory = $true)][string]$Text)
     for ($attempt = 0; $attempt -lt 6; $attempt++) {
-        $node = (Get-UiXml).SelectSingleNode("//node[@text='$Text']")
+        $xml = Get-UiXml
+        $node = $xml.SelectSingleNode("//node[@text='$Text' or @content-desc='$Text']")
         if ($node) {
             return $node
         }
-        Invoke-Adb -Arguments @("shell", "input", "swipe", "540", "1550", "540", "450", "400") | Out-Null
+        $scroll = $xml.SelectSingleNode("//node[@package='$packageName' and @class='android.widget.ScrollView' and @scrollable='true']")
+        if ($scroll -and $scroll.bounds -match '\[(\d+),(\d+)\]\[(\d+),(\d+)\]') {
+            $x = [int](([int]$matches[1] + [int]$matches[3]) / 2)
+            $inset = [int](([int]$matches[4] - [int]$matches[2]) * 0.25)
+            $from = [int]$matches[4] - $inset
+            $to = [int]$matches[2] + $inset
+            Invoke-Adb -Arguments @("shell", "input", "swipe", $x, $from, $x, $to, "500") | Out-Null
+        }
         Start-Sleep -Milliseconds 350
     }
     throw "UI text not found after scrolling: $Text"
@@ -73,21 +81,17 @@ Invoke-Adb -Arguments @("logcat", "-c") | Out-Null
 Invoke-Adb -Arguments @("shell", "am", "start", "-W", "-n", "$packageName/.HomeActivity") | Out-Null
 Start-Sleep -Seconds 1
 
-$initial = Get-UiXml
-if ($initial.SelectSingleNode("//node[@text='HUSHWAKE  /  悄醒']")) {
-    Tap-UiText -Text "我了解当前输出会随耳机连接状态自动选择"
-    Tap-UiText -Text "开始使用"
-}
-
-Tap-UiText -Text "⊕  新建智能闹钟"
+Tap-UiText -Text "我已了解播放方式"
+Tap-UiText -Text "开始使用"
+Tap-UiText -Text "添加闹钟"
 Find-UiNode -Text "新闹钟" | Out-Null
 Tap-UiText -Text "保存闹钟"
 $afterSave = Get-UiXml
 if ($afterSave.SelectSingleNode("//node[@text='立即处理']")) {
     throw "Saving an alarm forced a wake-permission dialog instead of leaving an inline reminder."
 }
-Find-UiNode -Text "电池优化可能拦截后台唤醒" | Out-Null
-Tap-UiText -Text "去允许"
+Find-UiNode -Text "电池优化可能延误闹钟" | Out-Null
+Tap-UiText -Text "去设置"
 Find-UiNode -Text "Allow" | Out-Null
 Tap-UiText -Text "Allow"
 $powerAllowlist = (Invoke-Adb -Arguments @("shell", "dumpsys", "deviceidle", "whitelist")) -join "`n"
@@ -102,8 +106,8 @@ $afterEnable = Get-UiXml
 if ($afterEnable.SelectSingleNode("//node[@text='立即处理']")) {
     throw "Enabling an alarm forced a wake-permission dialog instead of leaving an inline reminder."
 }
-Find-UiNode -Text "电池优化可能拦截后台唤醒" | Out-Null
-Tap-UiText -Text "去允许"
+Find-UiNode -Text "电池优化可能延误闹钟" | Out-Null
+Tap-UiText -Text "去设置"
 Find-UiNode -Text "Allow" | Out-Null
 Tap-UiText -Text "Allow"
 
@@ -174,22 +178,29 @@ try {
             throw "Opening HomeActivity while an alarm is ringing left no app process."
         }
         $ringingHome = Get-UiXml
-        if (-not $ringingHome.SelectSingleNode("//node[@text='✦  下一次响铃']") -or
-                -not $ringingHome.SelectSingleNode("//node[contains(@text,'当前闹钟正在响铃')]") -or
-                -not $ringingHome.SelectSingleNode("//node[@text='正在响铃 · 立即停止']")) {
-            throw "Home did not keep the active occurrence in the next-alarm focus card."
+        $ringingTime = $trigger.ToString("HH:mm", [Globalization.CultureInfo]::InvariantCulture)
+        # A route change can mute an already audible alarm while Home opens.
+        # Keep checking the same occurrence throughout the recheck, and require audible recovery.
+        for ($attempt = 0; ; $attempt++) {
+            if (-not $ringingHome.SelectSingleNode("//node[@text='停止响铃']") -or
+                    $ringingHome.SelectNodes("//node[@text='$ringingTime']").Count -ne 1) {
+                throw "Home must keep the active time exactly once with its stop action."
+            }
+            if ($ringingHome.SelectSingleNode("//node[@text='还没有闹钟' or @text='闹钟已关闭' or @text='其他闹钟' or @text='我的闹钟']")) {
+                throw "Home showed an empty card or list while the only occurrence was ringing."
+            }
+            $switches = $ringingHome.SelectNodes("//node[@class='android.widget.Switch']")
+            if ($switches.Count -ne 1 -or $switches[0].checked -ne "true") {
+                throw "The ringing focus card must expose exactly one enabled switch."
+            }
+            if ($ringingHome.SelectSingleNode("//node[@text='正在响铃']")) { break }
+            if ($attempt -ge 2 -or -not $ringingHome.SelectSingleNode("//node[@text='正在确认输出']")) {
+                throw "Home did not show audible playback for the active occurrence."
+            }
+            Start-Sleep -Milliseconds 350
+            $ringingHome = Get-UiXml
         }
-        if ($ringingHome.SelectSingleNode("//node[@text='暂无已开启闹钟']")) {
-            throw "Home showed an empty next-alarm card while an occurrence was ringing."
-        }
-        if (-not $ringingHome.SelectSingleNode("//node[@text='其他闹钟']") -or
-                -not $ringingHome.SelectSingleNode("//node[@text='0 个设置']")) {
-            throw "Home duplicated the active occurrence in the secondary alarm list."
-        }
-        $focusSwitch = $ringingHome.SelectSingleNode("//node[@class='android.widget.Switch']")
-        if (-not $focusSwitch -or $focusSwitch.checked -ne "true") {
-            throw "The ringing focus card did not expose an enabled switch."
-        }
+        Find-UiNode -Text "添加闹钟" | Out-Null
     }
     $activityLog =
         (Invoke-Adb -Arguments @("logcat", "-d", "-v", "brief", "ActivityTaskManager:I", "*:S")) -join "`n"

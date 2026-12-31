@@ -1,34 +1,30 @@
 package com.hushwake.app.ui;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
-import android.graphics.Path;
+import android.os.SystemClock;
 import android.view.View;
 
-/** Lightweight ambient waveform used as playback feedback without inspecting audio samples. */
+/** Decorative playback feedback. Never inspects audio samples. */
 public final class AmbientWaveView extends View {
-    private final Paint primary = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint secondary = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Path path = new Path();
+    private final Paint bar = new Paint(Paint.ANTI_ALIAS_FLAG);
     private boolean active;
-    private float phase;
+
+    public AmbientWaveView(Context context) {
+        this(context, false);
+    }
 
     public AmbientWaveView(Context context, boolean active) {
         super(context);
         this.active = active;
-        primary.setColor(Ui.ACID);
-        primary.setStyle(Paint.Style.STROKE);
-        primary.setStrokeWidth(Ui.dp(context, 1.7f));
-        primary.setStrokeCap(Paint.Cap.ROUND);
-        secondary.setColor(Ui.BLUE);
-        secondary.setAlpha(95);
-        secondary.setStyle(Paint.Style.STROKE);
-        secondary.setStrokeWidth(Ui.dp(context, 1f));
+        bar.setStrokeCap(Paint.Cap.ROUND);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
     }
 
     public void setActive(boolean active) {
+        if (this.active == active) return;
         this.active = active;
         invalidate();
     }
@@ -36,31 +32,22 @@ public final class AmbientWaveView extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
-        float width = getWidth();
-        float center = getHeight() / 2f;
-        drawWave(canvas, secondary, width, center, active ? 7f : 2f, phase * .72f, .12f);
-        drawWave(canvas, primary, width, center, active ? 11f : 3f, phase, .16f);
-        if (active && isAttachedToWindow()) {
-            phase += .24f;
-            postInvalidateOnAnimation();
+        boolean animate = active && ValueAnimator.areAnimatorsEnabled() && isShown();
+        double phase = animate ? (SystemClock.uptimeMillis() % 3600L) * Math.PI / 1800d : 0d;
+        int count = Math.max(3, getWidth() / Ui.dp(getContext(), 5));
+        float step = (float) getWidth() / count;
+        float center = getHeight() * .5f;
+        bar.setColor(active ? Ui.ACID : Ui.MUTED);
+        bar.setStrokeWidth(step * .48f);
+        for (int i = 0; i < count; i++) {
+            float x = step * (i + .5f);
+            float envelope = (float) Math.sin(Math.PI * (i + .5d) / count);
+            double amplitude = .45 + .23 * Math.sin(i * .69 + phase * 2)
+                    + .17 * Math.cos(i * 1.43 - phase * 3);
+            float half = center * envelope * (active ? (float) amplitude : .1f);
+            bar.setAlpha(Math.round((active ? 255f : 155f) * (.44f + .56f * envelope)));
+            canvas.drawLine(x, center - half, x, center + half, bar);
         }
-    }
-
-    private void drawWave(
-            Canvas canvas,
-            Paint paint,
-            float width,
-            float center,
-            float amplitude,
-            float offset,
-            float frequency) {
-        path.reset();
-        for (int x = 0; x <= width; x += 3) {
-            float envelope = (float) Math.sin(Math.PI * x / Math.max(1f, width));
-            float y = center + (float) Math.sin(x * frequency + offset) * amplitude * envelope;
-            if (x == 0) path.moveTo(x, y);
-            else path.lineTo(x, y);
-        }
-        canvas.drawPath(path, paint);
+        if (animate) postInvalidateDelayed(34L);
     }
 }

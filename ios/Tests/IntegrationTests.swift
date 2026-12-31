@@ -1,6 +1,7 @@
 import XCTest
 import UserNotifications
 import AVFoundation
+import UIKit
 import HushWakeCore
 @testable import HushWake
 
@@ -66,6 +67,12 @@ final class IntegrationTests: XCTestCase {
             let url = try XCTUnwrap(Bundle.main.url(forResource: sound.id, withExtension: "m4a"))
             let player = try AVAudioPlayer(contentsOf: url)
             XCTAssertGreaterThan(player.duration, 1, sound.id)
+        }
+    }
+    func testPanoramasResolveInTheAppBundle() throws {
+        for scene in ["dawn", "rain", "stream", "fireplace", "morning", "crickets", "wind", "ocean", "thunder"] {
+            let image = try XCTUnwrap(UIImage(named: "wake_\(scene).jpg"), scene)
+            XCTAssertGreaterThan(image.size.width, image.size.height, scene)
         }
     }
 }

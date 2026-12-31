@@ -2,6 +2,9 @@
 <resources>
     <string name="app_name">悄醒</string>
     <string name="launch_accessibility">悄醒正在启动</string>
-    <string name="launch_tagline">轻声入睡 · 准时醒来</string>
-    <string name="launch_loading">正在准备安静而可靠的唤醒</string>
+    <string name="launch_wordmark" translatable="false">HUSHWAKE</string>
+    <string name="next_alarm_detail">%1$s  ·  %2$s</string>
+    <string name="preview_playing">正在试听 · %1$s</string>
+    <string name="preview_blocked">试听受阻 · %1$s</string>
+    <string name="sleep_minutes">%1$d 分钟</string>
 </resources>

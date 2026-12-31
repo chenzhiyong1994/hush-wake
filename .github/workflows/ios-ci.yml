@@ -3,9 +3,9 @@ name: iOS CI and downloads
 on:
   push:
     branches: [main, 'codex/ios-support']
-    paths: ['ios/**', 'scripts/ios/**', '.github/workflows/ios-ci.yml', 'app/src/main/res/raw/**', 'docs/audio-credits.md', 'docs/ios-*.md']
+    paths: ['ios/**', 'scripts/ios/**', '.github/workflows/ios-ci.yml', 'app/src/main/res/raw/**', 'app/src/main/res/drawable-nodpi/wake_*.jpg', 'docs/audio-credits.md', 'docs/ios-*.md']
   pull_request:
-    paths: ['ios/**', 'scripts/ios/**', '.github/workflows/ios-ci.yml', 'app/src/main/res/raw/**', 'docs/audio-credits.md', 'docs/ios-*.md']
+    paths: ['ios/**', 'scripts/ios/**', '.github/workflows/ios-ci.yml', 'app/src/main/res/raw/**', 'app/src/main/res/drawable-nodpi/wake_*.jpg', 'docs/audio-credits.md', 'docs/ios-*.md']
   workflow_dispatch:
     inputs:
       publish:

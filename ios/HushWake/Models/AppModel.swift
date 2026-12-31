@@ -7,7 +7,8 @@ import HushWakeCore
 final class AppModel: ObservableObject {
     @Published private(set) var saved = SavedState()
     @Published var error: String?
-    @Published var audioStatus = "准备好后，声音去往正确的地方"
+    @Published var audioStatus = "播放前会检查输出设备"
+    @Published private(set) var outputBlocked = false
     @Published var isPlaying = false
     @Published var notificationAllowed = false
     @Published var ringing: Alarm?
@@ -23,6 +24,7 @@ final class AppModel: ObservableObject {
     private var loaded = false
     private var ringEnd: Date?
     private var previewing = false
+    var previewActive: Bool { previewing && isPlaying }
     private var notificationRevision = 0
     private var audioRevision = 0
 
@@ -37,6 +39,7 @@ final class AppModel: ObservableObject {
                 guard let self, revision > self.audioRevision else { return }
                 self.audioRevision = revision
                 self.audioStatus = message
+                self.outputBlocked = blocked
                 self.isPlaying = playing
                 if !playing { MPNowPlayingInfoCenter.default().nowPlayingInfo = nil }
                 if blocked {
@@ -213,13 +216,12 @@ final class AppModel: ObservableObject {
         stopAudio()
         ringing = alarm
         ringEnd = Date().addingTimeInterval(120)
-        audioStatus = "这是无声通知提醒。需要声音时，请手动开始播放。"
+        audioStatus = "无声提醒，可手动播放"
     }
 
     func playReminder() {
-        guard let ringing else { return }
-        ringEnd = Date().addingTimeInterval(120)
-        _ = audio.play(sound: ringing.sound, until: ringEnd!)
+        guard let ringing, let ringEnd, ringEnd > Date() else { return }
+        _ = audio.play(sound: ringing.sound, until: ringEnd)
     }
 
     func dismissAlarm() { stopAudio(); ringing = nil; ringEnd = nil }

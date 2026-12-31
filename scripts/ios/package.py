@@ -37,6 +37,8 @@ def main():
     assert not (device / "embedded.mobileprovision").exists(), "Public unsigned build must contain no provisioning profile"
     assert not (device / "_CodeSignature").exists(), "Unexpected signing state"
     assert len(list(device.glob("*.m4a"))) == 14, "Incomplete offline audio bundle"
+    for bundle in (device, args.simulator):
+        assert len(list(bundle.glob("wake_*.jpg"))) == 9, f"Incomplete illustrations in {bundle.name}"
     architectures = subprocess.check_output(["xcrun", "lipo", "-archs", str(device / info["CFBundleExecutable"])], text=True)
     assert "arm64" in architectures.split(), "The device app must include arm64"
     with (args.simulator / "Info.plist").open("rb") as file:

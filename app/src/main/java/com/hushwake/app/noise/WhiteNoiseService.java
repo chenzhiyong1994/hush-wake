@@ -11,6 +11,7 @@ import com.hushwake.app.HomeActivity;
 import com.hushwake.app.HushWakeApplication;
 import com.hushwake.app.R;
 import com.hushwake.app.audio.PrivatePlaybackEngine;
+import com.hushwake.app.ui.Ui;
 
 /** Foreground sleep-sound playback; timer continues while paused and never exceeds eight hours. */
 public final class WhiteNoiseService extends Service
@@ -37,6 +38,8 @@ public final class WhiteNoiseService extends Service
     private boolean paused;
     private boolean stopping;
     private boolean completed;
+    private boolean fading;
+    private String blockedDetail;
     private String detail = "正在建立安全播放会话";
 
     @Override
@@ -50,9 +53,12 @@ public final class WhiteNoiseService extends Service
         if (intent == null) return START_NOT_STICKY;
         String action = intent.getAction();
         if (ACTION_STOP.equals(action)) {
-            stopSession("用户停止");
+            stopSession(blockedDetail != null ? blockedDetail : "用户停止");
             return START_NOT_STICKY;
         }
+        // The player is already silent. A stale notification action must not replace the
+        // failure with a pause or start another recording during the short notice period.
+        if (blockedDetail != null && !ACTION_START.equals(action)) return START_NOT_STICKY;
         if (ACTION_PAUSE.equals(action)) {
             pause();
             return START_NOT_STICKY;
@@ -75,7 +81,8 @@ public final class WhiteNoiseService extends Service
         stopping = false;
         completed = false;
         paused = false;
-        startForeground(NOTIFICATION_ID, notification("正在选择智能输出"));
+        blockedDetail = null;
+        startForeground(NOTIFICATION_ID, notification("正在确认输出"));
         scheduleEnd();
         startEngine();
         return START_NOT_STICKY;
@@ -87,23 +94,32 @@ public final class WhiteNoiseService extends Service
             String newDetail,
             String verificationLevel,
             long muteLatencyMs) {
-        detail = newDetail;
-        if (state == PrivatePlaybackEngine.State.BLOCKED) {
-            store.save(snapshot("blocked", newDetail));
-            getSystemService(android.app.NotificationManager.class)
-                    .notify(NOTIFICATION_ID, notification(newDetail));
-            broadcast();
-            handler.postDelayed(() -> stopSession("声音已阻断"), 2_000L);
-            return;
+        if (stopping) return;
+        fading = false;
+        switch (state) {
+            case VERIFYING_ROUTE -> {
+                detail = "已静音，正在确认输出";
+                store.save(snapshot("verifying", detail));
+            }
+            case AUDIBLE -> {
+                detail = "智能外放".equals(verificationLevel)
+                        ? "扬声器播放中"
+                        : newDetail + " · " + verificationLevel;
+                store.save(snapshot("playing", detail));
+            }
+            case BLOCKED -> {
+                // Once muted, neither the fade ticker nor the timeout should hide the cause.
+                handler.removeCallbacksAndMessages(null);
+                detail = "播放受阻 · " + Ui.detail(newDetail).replace("，声音已阻断", "");
+                blockedDetail = detail;
+                store.save(snapshot("blocked", detail));
+                handler.postDelayed(() -> stopSession(blockedDetail), 2_000L);
+            }
+            default -> { return; }
         }
-        if (state == PrivatePlaybackEngine.State.AUDIBLE) {
-            store.save(snapshot("playing", newDetail));
-        }
-        if (!stopping) {
-            getSystemService(android.app.NotificationManager.class)
-                    .notify(NOTIFICATION_ID, notification(newDetail));
-            broadcast();
-        }
+        getSystemService(android.app.NotificationManager.class)
+                .notify(NOTIFICATION_ID, notification(detail));
+        broadcast();
     }
 
     private void startEngine() {
@@ -131,7 +147,7 @@ public final class WhiteNoiseService extends Service
             engine.release();
             engine = null;
         }
-        detail = "已暂停；定时器继续计时";
+        detail = "已暂停，定时继续";
         store.save(snapshot("paused", detail));
         getSystemService(android.app.NotificationManager.class)
                 .notify(NOTIFICATION_ID, notification(detail));
@@ -153,7 +169,7 @@ public final class WhiteNoiseService extends Service
                         soundId, requestedSoundId, paused, endsAtEpochMs, fadeSeconds);
         if (!decision.changed()) return;
         soundId = decision.soundId();
-        detail = paused ? "已切换为" + soundLabel(soundId) + "；继续后播放" : "正在切换为" + soundLabel(soundId);
+        detail = paused ? "已暂停，定时继续" : "正在切换声音";
         store.save(snapshot(paused ? "paused" : "switching", detail));
         getSystemService(android.app.NotificationManager.class)
                 .notify(NOTIFICATION_ID, notification(detail));
@@ -189,9 +205,15 @@ public final class WhiteNoiseService extends Service
                                         (System.currentTimeMillis() - started)
                                                 / (float) Math.max(1, fadeSeconds * 1_000));
                         engine.setVolumePercent(Math.round(100f * (1f - progress)));
-                        detail = "定时渐隐中";
-                        store.save(snapshot("fading", detail));
-                        broadcast();
+                        // Volume steps remain smooth without forcing a full UI refresh at 10 Hz.
+                        if (!fading && engine.state() == PrivatePlaybackEngine.State.AUDIBLE) {
+                            fading = true;
+                            detail += " · 渐隐中";
+                            store.save(snapshot("fading", detail));
+                            getSystemService(android.app.NotificationManager.class)
+                                    .notify(NOTIFICATION_ID, notification(detail));
+                            broadcast();
+                        }
                         if (progress < 1f) handler.postDelayed(this, 100L);
                     }
                 };
@@ -225,17 +247,17 @@ public final class WhiteNoiseService extends Service
                         PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Notification.Builder builder =
                 new Notification.Builder(this, HushWakeApplication.NOISE_CHANNEL)
-                        .setSmallIcon(R.drawable.ic_launcher)
+                        .setSmallIcon(R.drawable.ic_nav_moon)
                         .setContentTitle("悄醒 · " + soundLabel(soundId))
                         .setContentText(text)
                         .setCategory(Notification.CATEGORY_TRANSPORT)
                         .setOngoing(true)
                         .setContentIntent(content)
                         .setVisibility(Notification.VISIBILITY_PUBLIC);
-        if (paused) {
-            builder.addAction(action("继续", ACTION_RESUME, 5202));
-        } else {
-            builder.addAction(action("暂停", ACTION_PAUSE, 5202));
+        if (blockedDetail == null) {
+            builder.addAction(paused
+                    ? action("继续", ACTION_RESUME, 5202)
+                    : action("暂停", ACTION_PAUSE, 5202));
         }
         builder.addAction(action("停止", ACTION_STOP, 5203));
         return builder.build();
@@ -279,7 +301,7 @@ public final class WhiteNoiseService extends Service
         engine = null;
         if (current != null) current.release();
         if (!completed && store != null) {
-            detail = "系统结束了助眠声服务";
+            detail = blockedDetail != null ? blockedDetail : "系统结束了助眠声服务";
             store.save(snapshot("stopped", detail));
             broadcast();
         }

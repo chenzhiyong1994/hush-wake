@@ -8,8 +8,8 @@
         <item name="android:colorAccent">@color/brand_amber</item>
         <item name="android:alertDialogTheme">@style/Theme.HushWake.Dialog</item>
         <item name="android:windowBackground">@color/brand_window</item>
-        <item name="android:textColorPrimary">#F6F7FA</item>
-        <item name="android:textColorSecondary">#8E9BAE</item>
+        <item name="android:textColorPrimary">#FCF6EE</item>
+        <item name="android:textColorSecondary">#ABB4CC</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowLightNavigationBar">false</item>
         <item name="android:windowActionModeOverlay">true</item>
@@ -23,10 +23,10 @@
     </style>
 
     <style name="Theme.HushWake.Dialog" parent="android:style/Theme.Material.Dialog.Alert">
-        <item name="android:windowBackground">#121721</item>
+        <item name="android:windowBackground">#191F32</item>
         <item name="android:colorAccent">@color/brand_amber</item>
-        <item name="android:textColorPrimary">#F6F7FA</item>
-        <item name="android:textColorSecondary">#8E9BAE</item>
+        <item name="android:textColorPrimary">#FCF6EE</item>
+        <item name="android:textColorSecondary">#ABB4CC</item>
         <item name="android:backgroundDimAmount">0.72</item>
         <item name="android:windowElevation">12dp</item>
     </style>

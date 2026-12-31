@@ -68,7 +68,7 @@ final class GuardedAudio: @unchecked Sendable {
         // A sound change is part of the current session, not fresh permission to
         // use the speaker. UI state may lag a disconnect or pause notification.
         if continuingSession && (!routeGuard.matches(outputs: before) || sink.player?.isPlaying != true) {
-            blockLocked("本次播放已结束或路由发生变化，请确认输出后手动重新播放。")
+            blockLocked("播放已结束或设备已切换，请确认后重播。")
             return false
         }
         finishLocked()
@@ -76,7 +76,7 @@ final class GuardedAudio: @unchecked Sendable {
             try session.setCategory(.playback, mode: .default, options: [])
             try session.setActive(true)
             guard before == outputs(), routeGuard.begin(outputs: before) else {
-                blockLocked("输出未确认：仅支持手机扬声器或系统明确识别的有线耳机。")
+                blockLocked("未能确认输出。请使用内置扬声器或有线耳机。")
                 return false
             }
             guard let url = Bundle.main.url(forResource: sound, withExtension: "m4a"), end > Date() else {
@@ -99,10 +99,10 @@ final class GuardedAudio: @unchecked Sendable {
             timer.setEventHandler { [weak self] in self?.tick(revisionSnapshot: revisionSnapshot) }
             self.timer = timer
             timer.resume()
-            reportLocked(before.first?.kind == .headphones ? "有线耳机播放中 · 路由守卫开启" : "手机扬声器播放中", true)
+            reportLocked(before.first?.kind == .headphones ? "有线耳机播放中 · 已验证" : "手机扬声器播放中", true)
             return true
         } catch {
-            blockLocked("无法启动音频会话，已保持静音。")
+            blockLocked("无法开始播放，已静音。")
             return false
         }
     }
@@ -137,7 +137,7 @@ final class GuardedAudio: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         guard routeGuard.state == .playing || routeGuard.state == .verifying else { return }
-        blockLocked("音频路由变化或播放被打断，已先静音再停止。请确认输出后手动重试。")
+        blockLocked("设备变化或播放中断，已静音并停止。请确认后重播。")
     }
 
     private func tick(revisionSnapshot: Int) {
@@ -145,7 +145,7 @@ final class GuardedAudio: @unchecked Sendable {
         defer { lock.unlock() }
         guard revisionSnapshot == generation, routeGuard.state == .playing else { return }
         guard routeGuard.matches(outputs: outputs()) else {
-            blockLocked("输出路径不再匹配，已保持静音。")
+            blockLocked("输出设备已变化，已静音。")
             return
         }
         guard let deadline, Date() < deadline else {
