@@ -12,7 +12,7 @@
 python -m http.server 4173 --bind 127.0.0.1 --directory site
 ```
 
-访问 <http://127.0.0.1:4173/>。修改后刷新浏览器，并检查桌面与窄屏布局、闹钟/助眠切换、四种声景选择、FAQ、键盘焦点及下载链接。
+访问 <http://127.0.0.1:4173/>。修改后刷新浏览器，并检查桌面与窄屏布局、闹钟、助眠与响铃示意图切换、四种声景选择、FAQ、键盘焦点及下载链接。
 
 ```powershell
 python scripts/verify-site.py
@@ -32,6 +32,6 @@ Actions 使用固定 commit，部署权限仅授予发布 job，目标环境为 
 
 iOS 下载入口必须明确 IPA 未签名、需个人签名安装，并在下载前说明有声闹钟仅前台、后台及锁屏仅无声通知、助眠声可后台播放。iOS 不涉及 App Store 上架，分发和实体机验收状态应分别说明。
 
-本次 GitHub 预发布标签为 `v0.5.0-beta`，Android APK 版本为 `0.5.0-beta`，iOS 附件版本为 `0.2.0-beta`。源码入口使用与 iOS 二进制对应的专用 ZIP，构建提交见 `BUILD.txt`。历史版本 `v0.4.8-beta` 的自动归档早于 iOS 工程，下载首版 iOS 源码时仍需选择该版本的专用 ZIP。
+本次 GitHub 预发布标签为 `v0.5.1-beta`，Android APK 版本为 `0.5.1-beta`，iOS 附件版本为 `0.2.1-beta`（构建 4）。源码入口使用与 iOS 二进制对应的专用 ZIP，构建提交见 `BUILD.txt`。历史版本 `v0.4.8-beta` 的自动归档早于 iOS 工程，下载首版 iOS 源码时仍需选择该版本的专用 ZIP。
 
 仓库 About 的 Website 与两份 README 均指向上述主页。Android APK 与 iOS 下载包均由 GitHub Releases 分发，主页发布不改变两个平台 beta 的实体机验收门禁。

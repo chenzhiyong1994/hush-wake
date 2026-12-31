@@ -7,8 +7,8 @@
 <p align="center">
   <a href="https://github.com/chenzhiyong1994/hush-wake/actions/workflows/android-ci.yml"><img src="https://github.com/chenzhiyong1994/hush-wake/actions/workflows/android-ci.yml/badge.svg" alt="Android CI"></a>
   <a href="https://github.com/chenzhiyong1994/hush-wake/actions/workflows/ios-ci.yml"><img src="https://github.com/chenzhiyong1994/hush-wake/actions/workflows/ios-ci.yml/badge.svg" alt="iOS CI"></a>
-  <img src="https://img.shields.io/badge/Android_beta-0.5.0-f6bf6f" alt="Android 0.5.0 beta">
-  <img src="https://img.shields.io/badge/iOS_beta-0.2.0-55cfc2" alt="iOS 0.2.0 beta">
+  <img src="https://img.shields.io/badge/Android_beta-0.5.1-f6bf6f" alt="Android 0.5.1 beta">
+  <img src="https://img.shields.io/badge/iOS_beta-0.2.1-55cfc2" alt="iOS 0.2.1 beta">
   <img src="https://img.shields.io/badge/Android-12%2B-e9ff70?logo=android&logoColor=09110f" alt="Android 12+">
   <img src="https://img.shields.io/badge/iOS_%2F_iPadOS-17%2B-55cfc2?logo=apple&logoColor=09110f" alt="iOS / iPadOS 17+">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-8fb8a8" alt="Apache License 2.0"></a>
@@ -27,9 +27,9 @@
 <p align="center">
   <a href="https://chenzhiyong1994.github.io/hush-wake/"><strong>Explore the project homepage</strong></a>
   ·
-  <a href="https://github.com/chenzhiyong1994/hush-wake/releases/download/v0.5.0-beta/HushWake-0.5.0-beta.apk"><strong>Download Android APK</strong></a>
+  <a href="https://github.com/chenzhiyong1994/hush-wake/releases/download/v0.5.1-beta/HushWake-0.5.1-beta.apk"><strong>Download Android APK</strong></a>
   ·
-  <a href="https://github.com/chenzhiyong1994/hush-wake/releases/download/v0.5.0-beta/HushWake-iOS-0.2.0-beta-unsigned.ipa"><strong>Download iOS IPA (unsigned)</strong></a>
+  <a href="https://github.com/chenzhiyong1994/hush-wake/releases/download/v0.5.1-beta/HushWake-iOS-0.2.1-beta-unsigned.ipa"><strong>Download iOS IPA (unsigned)</strong></a>
 </p>
 
 Alarms are very good at waking one person—and often everyone else in the room.
@@ -37,17 +37,17 @@ Alarms are very good at waking one person—and often everyone else in the room.
 HushWake tackles a deceptively simple problem: **use normal speaker output when no headphones are present, but play through headphones only after the current audio route has been verified as safe.** If the headphones disconnect, the route changes, or the operating system cannot provide enough evidence, HushWake mutes first and stops instead of silently falling back to a speaker.
 
 > [!IMPORTANT]
-> Android `0.5.0-beta` and iOS `0.2.0-beta` are open-source functional betas. Real-device, zero-speaker-leakage testing remains a stable-release gate; passing builds and automated tests do not prove safety on every device.
+> Android `0.5.1-beta` and iOS `0.2.1-beta` are open-source functional betas. Real-device, zero-speaker-leakage testing remains a stable-release gate; passing builds and automated tests do not prove safety on every device.
 
 ## Choose your platform
 
 | Platform | Version and requirements | Download and install |
 | --- | --- | --- |
-| Android | `0.5.0-beta` · Android 12+ | [Signed APK](https://github.com/chenzhiyong1994/hush-wake/releases/download/v0.5.0-beta/HushWake-0.5.0-beta.apk), ready to install |
-| iPhone / iPad | `0.2.0-beta` · iOS / iPadOS 17+ | [Unsigned IPA](https://github.com/chenzhiyong1994/hush-wake/releases/download/v0.5.0-beta/HushWake-iOS-0.2.0-beta-unsigned.ipa), requires your own signing; [installation guide](docs/ios-install.md) |
-| iOS development and simulator | macOS / Xcode | [iOS source archive](https://github.com/chenzhiyong1994/hush-wake/releases/download/v0.5.0-beta/HushWake-iOS-0.2.0-beta-source.zip) · [Simulator build](https://github.com/chenzhiyong1994/hush-wake/releases/download/v0.5.0-beta/HushWake-iOS-0.2.0-beta-simulator.zip) |
+| Android | `0.5.1-beta` · Android 12+ | [Signed APK](https://github.com/chenzhiyong1994/hush-wake/releases/download/v0.5.1-beta/HushWake-0.5.1-beta.apk), ready to install |
+| iPhone / iPad | `0.2.1-beta` · iOS / iPadOS 17+ | [Unsigned IPA](https://github.com/chenzhiyong1994/hush-wake/releases/download/v0.5.1-beta/HushWake-iOS-0.2.1-beta-unsigned.ipa), requires your own signing; [installation guide](docs/ios-install.md) |
+| iOS development and simulator | macOS / Xcode | [iOS source archive](https://github.com/chenzhiyong1994/hush-wake/releases/download/v0.5.1-beta/HushWake-iOS-0.2.1-beta-source.zip) · [Simulator build](https://github.com/chenzhiyong1994/hush-wake/releases/download/v0.5.1-beta/HushWake-iOS-0.2.1-beta-simulator.zip) |
 
-Both platforms are distributed as open source through GitHub; iOS does not require App Store submission. **Audible iOS alarms require the app to stay in the foreground. Background and lock-screen reminders are silent notifications; sleep audio supports background playback.** Review this limit before installing. Checksums are on the [release download page](https://github.com/chenzhiyong1994/hush-wake/releases/tag/v0.5.0-beta).
+Both platforms are distributed as open source through GitHub; iOS does not require App Store submission. **Audible iOS alarms require the app to stay in the foreground. Background and lock-screen reminders are silent notifications; sleep audio supports background playback.** Review this limit before installing. Checksums are on the [release download page](https://github.com/chenzhiyong1994/hush-wake/releases/tag/v0.5.1-beta).
 
 ## Why HushWake
 
@@ -66,23 +66,23 @@ The feature table below describes **Android**. The native iOS beta and its platf
 
 | Area | Current implementation |
 | --- | --- |
-| Alarms | One-time and weekly schedules, exact scheduling, the next alarm and its countdown, reboot/time-change recovery, lock-screen entry, high-priority notification, stop, one snooze, and maximum ringing duration |
+| Alarms | One-time and weekly schedules, exact scheduling, next alarm with countdown and seven-day preview, reboot/time-change recovery, lock-screen entry, high-priority notification, stop, one snooze, and maximum ringing duration |
 | Smart output | Normal media output when no headphones are present; guarded routing when exactly one headphone device is detected; unsafe routes are blocked |
 | Headphone routing | Automatic dual-layer muted startup and actual-route verification; no separate manual test page; disconnect, focus loss, or multiple candidates stop playback |
-| Sleep sounds | Eight field recordings with matching illustrations, pause, notification controls, 5–120 minute timer, fade-out, and instant sound switching without resetting the timer |
+| Sleep sounds | Eight field recordings with matching illustrations and waveforms, pause, notification controls, 5–120 minute timer, fade-out, and instant sound switching without resetting the timer |
 | Alarm sounds | Six AOSP alarm sounds with instant preview in the editor and continuous looping while ringing |
 | Identity | Adaptive B1-A launcher icon with mask-safe spacing, Android themed icon, and a branded animated cold-start transition |
 | Data | Local SQLite and SharedPreferences; Android backup and device transfer disabled; no network or account layer |
 
 App volume follows the system media volume and never raises it automatically. All audio is bundled for offline use, with sources and redistribution terms documented in [Audio sources and licenses](docs/audio-credits.md).
 
-## iOS 0.2.0-beta
+## iOS 0.2.1-beta
 
-The native **SwiftUI app for iOS / iPadOS 17+** supports one-time and weekly alarms, one snooze, six alarm sounds, eight offline sleep sounds, a sleep timer with fade-out, and local storage. **Audible alarms require the app to remain in the foreground; background reminders are silent system notifications.** Sleep audio supports normal background playback.
+The native **SwiftUI app for iOS / iPadOS 17+** supports one-time and weekly alarms, a seven-day preview, one snooze, six alarm sounds, eight offline soundscapes with waveforms, a sleep timer with fade-out, and local storage. **Audible alarms require the app to remain in the foreground; background reminders are silent system notifications.** Sleep audio supports normal background playback.
 
 Only the built-in speaker or one explicitly identified wired-headphone route may play. Ambiguous Bluetooth/USB routes, AirPlay, car audio and unknown outputs are blocked. Route changes mute before stopping; real-device zero-leakage validation is still pending.
 
-Download the iOS attachments from the [current beta download page](https://github.com/chenzhiyong1994/hush-wake/releases/tag/v0.5.0-beta), or get the build artifacts from [iOS CI](https://github.com/chenzhiyong1994/hush-wake/actions/workflows/ios-ci.yml). The device **IPA is unsigned and requires your own signing before installation**. A simulator build is also available. To rebuild the published IPA, use the dedicated iOS source archive or the commit in `BUILD.txt`. The Android tag predates the iOS artwork fix. No App Store submission is required.
+Download the iOS attachments from the [current beta download page](https://github.com/chenzhiyong1994/hush-wake/releases/tag/v0.5.1-beta), or get the build artifacts from [iOS CI](https://github.com/chenzhiyong1994/hush-wake/actions/workflows/ios-ci.yml). The device **IPA is unsigned and requires your own signing before installation**. A simulator build is also available. To rebuild the published IPA, use the dedicated iOS source archive or the commit in `BUILD.txt`. No App Store submission is required.
 
 See [download and installation instructions](docs/ios-install.md) and [iOS architecture, tests and device checks](docs/ios-implementation.md). On a Mac, start with `swift test --package-path ios/Core`; use XcodeGen to generate the Xcode project after preparing the bundled audio and illustrations.
 
@@ -95,7 +95,7 @@ See [download and installation instructions](docs/ios-install.md) and [iOS archi
 | Lint and Debug APK build | Local and CI gate |
 | Emulator cold start, primary flow, and background launch | Automated regression scripts available |
 | Wired / A2DP / USB / LE headphone matrix | **Real-device evidence is still being expanded** |
-| Native iOS / iPadOS 17+ app | `0.2.0-beta` published with IPA, simulator and source downloads |
+| Native iOS / iPadOS 17+ app | `0.2.1-beta` published with IPA, simulator and source downloads |
 | iOS core, integration and UI tests | [iOS CI](https://github.com/chenzhiyong1994/hush-wake/actions/workflows/ios-ci.yml) checks tests, bundled illustrations and the Release arm64 build |
 | iOS personal signing and zero-speaker-leakage checks | **Real-device validation pending** |
 | Distribution | GitHub Releases; no App Store submission for iOS |
