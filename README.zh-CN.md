@@ -7,8 +7,8 @@
 <p align="center">
   <a href="https://github.com/chenzhiyong1994/hush-wake/actions/workflows/android-ci.yml"><img src="https://github.com/chenzhiyong1994/hush-wake/actions/workflows/android-ci.yml/badge.svg" alt="Android CI"></a>
   <a href="https://github.com/chenzhiyong1994/hush-wake/actions/workflows/ios-ci.yml"><img src="https://github.com/chenzhiyong1994/hush-wake/actions/workflows/ios-ci.yml/badge.svg" alt="iOS CI"></a>
-  <img src="https://img.shields.io/badge/Android_beta-0.4.8-f6bf6f" alt="Android 0.4.8 beta">
-  <img src="https://img.shields.io/badge/iOS_beta-0.1.0-55cfc2" alt="iOS 0.1.0 beta">
+  <img src="https://img.shields.io/badge/Android_beta-0.5.0-f6bf6f" alt="Android 0.5.0 beta">
+  <img src="https://img.shields.io/badge/iOS_beta-0.2.0-55cfc2" alt="iOS 0.2.0 beta">
   <img src="https://img.shields.io/badge/Android-12%2B-e9ff70?logo=android&logoColor=09110f" alt="Android 12+">
   <img src="https://img.shields.io/badge/iOS_%2F_iPadOS-17%2B-55cfc2?logo=apple&logoColor=09110f" alt="iOS / iPadOS 17+">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-8fb8a8" alt="Apache License 2.0"></a>
@@ -27,9 +27,9 @@
 <p align="center">
   <a href="https://chenzhiyong1994.github.io/hush-wake/"><strong>访问项目主页</strong></a>
   ·
-  <a href="https://github.com/chenzhiyong1994/hush-wake/releases/download/v0.4.8-beta/HushWake-0.4.8-beta.apk"><strong>下载 Android APK</strong></a>
+  <a href="https://github.com/chenzhiyong1994/hush-wake/releases/download/v0.5.0-beta/HushWake-0.5.0-beta.apk"><strong>下载 Android APK</strong></a>
   ·
-  <a href="https://github.com/chenzhiyong1994/hush-wake/releases/download/v0.4.8-beta/HushWake-iOS-0.1.0-beta-unsigned.ipa"><strong>下载 iOS IPA（未签名）</strong></a>
+  <a href="https://github.com/chenzhiyong1994/hush-wake/releases/download/v0.5.0-beta/HushWake-iOS-0.2.0-beta-unsigned.ipa"><strong>下载 iOS IPA（未签名）</strong></a>
 </p>
 
 闹钟很擅长叫醒一个人，却也常常顺便叫醒一屋子人。
@@ -37,17 +37,17 @@
 HushWake 想解决的是一个看似简单、实际很容易出错的问题：**没有耳机时正常外放；检测到耳机时，只在确认当前实际音频路径安全后播放。** 如果耳机断开、路由改变或系统给出的证据不足，应用会先静音再停止，而不是为了“继续有声”悄悄切回扬声器。
 
 > [!IMPORTANT]
-> Android `0.4.8-beta` 与 iOS `0.1.0-beta` 均为开源功能测试版。真实耳机的零扬声器串音验证仍是稳定版门禁；构建和自动测试通过不等于所有设备已完成验收。
+> Android `0.5.0-beta` 与 iOS `0.2.0-beta` 均为开源功能测试版。真实耳机的零扬声器串音验证仍是稳定版门禁；构建和自动测试通过不等于所有设备已完成验收。
 
 ## 选择你的平台
 
 | 平台 | 当前版本与要求 | 下载与安装 |
 | --- | --- | --- |
-| Android | `0.4.8-beta` · Android 12+ | [签名 APK](https://github.com/chenzhiyong1994/hush-wake/releases/download/v0.4.8-beta/HushWake-0.4.8-beta.apk)，下载后安装 |
-| iPhone / iPad | `0.1.0-beta` · iOS / iPadOS 17+ | [未签名 IPA](https://github.com/chenzhiyong1994/hush-wake/releases/download/v0.4.8-beta/HushWake-iOS-0.1.0-beta-unsigned.ipa)，需自行签名；[安装说明](docs/ios-install.md) |
-| iOS 开发与模拟器 | macOS / Xcode | [iOS 源码包](https://github.com/chenzhiyong1994/hush-wake/releases/download/v0.4.8-beta/HushWake-iOS-0.1.0-beta-source.zip) · [模拟器包](https://github.com/chenzhiyong1994/hush-wake/releases/download/v0.4.8-beta/HushWake-iOS-0.1.0-beta-simulator.zip) |
+| Android | `0.5.0-beta` · Android 12+ | [签名 APK](https://github.com/chenzhiyong1994/hush-wake/releases/download/v0.5.0-beta/HushWake-0.5.0-beta.apk)，下载后安装 |
+| iPhone / iPad | `0.2.0-beta` · iOS / iPadOS 17+ | [未签名 IPA](https://github.com/chenzhiyong1994/hush-wake/releases/download/v0.5.0-beta/HushWake-iOS-0.2.0-beta-unsigned.ipa)，需自行签名；[安装说明](docs/ios-install.md) |
+| iOS 开发与模拟器 | macOS / Xcode | [iOS 源码包](https://github.com/chenzhiyong1994/hush-wake/releases/download/v0.5.0-beta/HushWake-iOS-0.2.0-beta-source.zip) · [模拟器包](https://github.com/chenzhiyong1994/hush-wake/releases/download/v0.5.0-beta/HushWake-iOS-0.2.0-beta-simulator.zip) |
 
-两个平台均通过 GitHub 开源分发；iOS 不需要上架 App Store。**iOS 有声闹钟需保持应用前台，后台和锁屏仅无声通知；助眠声可后台播放。** 下载前请了解这一平台边界。校验文件见 [Release 下载页](https://github.com/chenzhiyong1994/hush-wake/releases/tag/v0.4.8-beta)。
+两个平台均通过 GitHub 开源分发；iOS 不需要上架 App Store。**iOS 有声闹钟需保持应用前台，后台和锁屏仅无声通知；助眠声可后台播放。** 下载前请了解这一平台边界。校验文件见 [Release 下载页](https://github.com/chenzhiyong1994/hush-wake/releases/tag/v0.5.0-beta)。
 
 ## 为什么做 HushWake
 
@@ -66,25 +66,25 @@ HushWake 因此选择一条更克制的路线：
 
 | 能力 | 当前实现 |
 | --- | --- |
-| 闹钟 | 一次性/周重复、精确调度、唯一下一次响铃焦点、开机和时间变化后重排、锁屏入口、高优先级通知、停止、一次稍后提醒、最长响铃 |
+| 闹钟 | 一次性/周重复、精确调度、下次响铃时间及倒计时、开机和时间变化后重排、锁屏入口、高优先级通知、停止、一次稍后提醒、最长响铃 |
 | 智能输出 | 无耳机时允许系统媒体外放；检测到唯一耳机时进入路由守卫，不安全则阻断 |
 | 耳机路由 | 自动双层静音起播并确认播放器实际路由；不再提供人工测试页；断连、焦点丢失或多候选时停止 |
-| 助眠声 | 8 种带环境底纹的真实录音，支持暂停、通知控制、5–120 分钟定时、渐隐和不重置计时的即时换声 |
+| 助眠声 | 8 种真实环境录音，每种搭配独立插画，支持暂停、通知控制、5–120 分钟定时、渐隐和不重置计时的即时换声 |
 | 闹铃声音 | 6 种 AOSP 闹铃素材，编辑页即时试听，正式响铃持续循环 |
 | 品牌体验 | 具有遮罩安全留白的 B1-A 自适应桌面图标、Android 主题单色图标与品牌冷启动动效 |
 | 数据 | 本地 SQLite / SharedPreferences；Android 备份与设备迁移关闭；无网络和账号层 |
 
 应用音量完全跟随系统媒体音量，不会擅自调高系统音量。所有音频离线打包，来源和再分发许可可在[音频来源与许可](docs/audio-credits.md)中逐项审查。
 
-## iOS 0.1.0-beta
+## iOS 0.2.0-beta
 
-已新增 **iOS / iPadOS 17+ 原生 SwiftUI 应用**：单次与周重复闹钟、一次稍后提醒、6 种闹铃、8 种离线助眠声、睡眠定时与渐隐、本地保存。**有声闹钟需要应用保持前台，后台或锁屏仅发送无声系统通知。** 助眠声支持正常后台音频播放。
+**iOS / iPadOS 17+ 原生 SwiftUI 应用** 支持单次与周重复闹钟、一次稍后提醒、6 种闹铃、8 种离线助眠声、睡眠定时与渐隐、本地保存。**有声闹钟需要应用保持前台，后台或锁屏仅发送无声系统通知。** 助眠声支持正常后台音频播放。
 
 仅内置扬声器或系统明确识别的唯一有线耳机可通过本次路由检查后播放；不明确的蓝牙/USB、AirPlay、车载及未知输出保持阻断。路由变化先静音再停止，实体机零串音验证仍待完成。
 
-在[当前 beta 下载页](https://github.com/chenzhiyong1994/hush-wake/releases/tag/v0.4.8-beta)获取 iOS 专用附件，或从 [iOS CI](https://github.com/chenzhiyong1994/hush-wake/actions/workflows/ios-ci.yml) 获取成功构建的产物。**IPA 未签名，需要使用自己的身份签名后才能安装。** 同时提供模拟器包及独立 iOS 源码附件；页面中原 Android 标签的自动源码归档早于 iOS 支持，不包含新工程。不涉及 App Store 上架。
+在[当前 beta 下载页](https://github.com/chenzhiyong1994/hush-wake/releases/tag/v0.5.0-beta)获取 iOS 专用附件，或从 [iOS CI](https://github.com/chenzhiyong1994/hush-wake/actions/workflows/ios-ci.yml) 获取成功构建的产物。**IPA 未签名，需要使用自己的身份签名后才能安装。** 同时提供模拟器包和独立 iOS 源码附件。要重建发布的 IPA，请使用 iOS 专用源码或 `BUILD.txt` 中的提交。Android 标签的自动归档早于 iOS 插画修复。不涉及 App Store 上架。
 
-具体步骤见 [iOS 下载与安装](docs/ios-install.md)，架构、测试和设备验收见 [iOS 实现说明](docs/ios-implementation.md)。Mac 上可先运行 `swift test --package-path ios/Core`，准备音频后通过 XcodeGen 生成 Xcode 工程。
+具体步骤见 [iOS 下载与安装](docs/ios-install.md)，架构、测试和设备验收见 [iOS 实现说明](docs/ios-implementation.md)。Mac 上可先运行 `swift test --package-path ios/Core`，准备音频和插画后通过 XcodeGen 生成 Xcode 工程。
 
 ## 项目状态
 
@@ -95,8 +95,8 @@ HushWake 因此选择一条更克制的路线：
 | Lint 与 Debug APK 构建 | 本地与 CI 门禁 |
 | 模拟器冷启动、主流程与后台拉起 | 已有自动回归脚本 |
 | 有线 / A2DP / USB / LE 耳机矩阵 | **待持续补充实体机证据** |
-| iOS / iPadOS 17+ 原生应用 | 已发布 `0.1.0-beta`，IPA / 模拟器包 / 源码可下载 |
-| iOS 核心、集成与界面测试 | 19 项通过；Release arm64 构建通过 |
+| iOS / iPadOS 17+ 原生应用 | 已发布 `0.2.0-beta`，IPA / 模拟器包 / 源码可下载 |
+| iOS 核心、集成与界面测试 | [iOS CI](https://github.com/chenzhiyong1994/hush-wake/actions/workflows/ios-ci.yml) 验证测试、插画资源与 Release arm64 构建 |
 | iOS 个人签名安装与耳机零串音 | **待实体机验收** |
 | 分发渠道 | GitHub Releases；iOS 不涉及 App Store 上架 |
 | 公开稳定版 | **尚未发布；两个平台均为 beta** |

@@ -78,10 +78,20 @@ def verify():
         assert versions == {version, ios_version}, f"Stale beta metadata in {relative}: {versions}"
 
     allowed = {".html", ".css", ".js", ".svg"}
+    scenes = {
+        f"assets/wake_{scene}.webp" for scene in
+        ("dawn", "rain", "stream", "fireplace", "morning", "crickets", "wind", "ocean", "thunder")
+    }
+    assert scenes.issubset(page.urls), "Missing app illustration in the homepage preview"
     files = [path for path in SITE.rglob("*") if path.is_file()]
     for path in SITE.rglob("*"):
         assert not path.is_symlink(), f"Symlink cannot be published: {path}"
         if path.is_file():
+            if path.relative_to(SITE).as_posix() in scenes:
+                data = path.read_bytes()
+                assert data[:4] == b"RIFF" and data[8:12] == b"WEBP", f"Invalid scene: {path}"
+                assert len(data) == int.from_bytes(data[4:8], "little") + 8, f"Damaged scene: {path}"
+                continue
             assert path.suffix in allowed or path.name == ".nojekyll", f"Unexpected artifact: {path}"
     for svg in SITE.rglob("*.svg"):
         ET.parse(svg)
