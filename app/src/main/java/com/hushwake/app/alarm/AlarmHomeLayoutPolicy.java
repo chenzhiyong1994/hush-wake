@@ -3,6 +3,7 @@ package com.hushwake.app.alarm;
 import com.hushwake.app.domain.Alarm;
 import com.hushwake.app.domain.AlarmTimeCalculator;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
@@ -18,6 +19,20 @@ public final class AlarmHomeLayoutPolicy {
     }
 
     private AlarmHomeLayoutPolicy() {}
+
+    public record Day(LocalDate date, boolean next, boolean repeats) {}
+
+    /** Calendar for the focus alarm only. Keep the next date visible even if it is a week away. */
+    public static List<Day> week(Alarm alarm, LocalDate today, LocalDate nextDate) {
+        LocalDate start = nextDate.minusDays(6).isAfter(today) ? nextDate.minusDays(6) : today;
+        List<Day> days = new ArrayList<>(7);
+        for (int i = 0; i < 7; i++) {
+            LocalDate date = start.plusDays(i);
+            days.add(new Day(date, date.equals(nextDate),
+                    date.isAfter(nextDate) && alarm.repeatsOn(date.getDayOfWeek().getValue())));
+        }
+        return List.copyOf(days);
+    }
 
     public static Layout arrange(
             List<Alarm> alarms,

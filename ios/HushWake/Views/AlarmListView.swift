@@ -10,7 +10,7 @@ struct AlarmListView: View {
         let others = model.saved.alarms.filter { $0.id != next?.0.id }
         GeometryReader { bounds in
             List {
-                header(next, inset: bounds.safeAreaInsets.top)
+                header(next, inset: bounds.safeAreaInsets.top, height: bounds.size.height)
                     .listRowInsets(EdgeInsets())
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
@@ -45,9 +45,12 @@ struct AlarmListView: View {
                     Label("1 分钟测试", systemImage: "timer")
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(Night.apricot)
-                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                        .background(Night.apricot.opacity(0.07), in: Capsule())
+                        .overlay(Capsule().strokeBorder(Night.apricot.opacity(0.24)))
                 }
                 .buttonStyle(.plain)
+                .padding(.vertical, 6)
                 .accessibilityIdentifier("test-alarm")
                 .accessibilityHint("添加一个 1 分钟后提醒的闹钟")
                 .listRowSeparator(.hidden)
@@ -61,55 +64,97 @@ struct AlarmListView: View {
         }
     }
 
-    private func header(_ next: (Alarm, Date)?, inset: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text("悄醒").font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader)
-                Spacer()
-                if !model.saved.alarms.isEmpty {
-                    addButton(iconOnly: true)
+    private func header(_ next: (Alarm, Date)?, inset: CGFloat, height: CGFloat) -> some View {
+        let sceneHeight = min(468, max(274, height * (next == nil ? 0.52 : 0.43))) + inset
+        return VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack {
+                    Text("悄醒").font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader)
+                    Spacer()
+                    if !model.saved.alarms.isEmpty { addButton(iconOnly: true) }
                 }
-            }
-            .frame(minHeight: 48)
-            Spacer(minLength: 42)
-            if let (alarm, date) = next {
-                HStack(alignment: .bottom, spacing: 8) {
+                .frame(minHeight: 48)
+                Spacer(minLength: 18)
+                if let (alarm, date) = next {
                     Button { editing = alarm } label: {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(alarm.snoozedUntil == nil ? "下一次响铃" : "稍后提醒")
+                        VStack(alignment: .leading, spacing: 5) {
+                            Label(alarm.snoozedUntil == nil ? "下一次响铃" : "稍后提醒",
+                                  systemImage: "sunrise")
                                 .font(.subheadline.weight(.medium)).foregroundStyle(Night.apricot)
                             Text(clockTime(date))
-                                .font(.system(size: 76, weight: .light)).monospacedDigit()
-                                .lineLimit(1).minimumScaleFactor(0.56)
-                            Text(dateSummary(date)).font(.subheadline)
-                            HStack(spacing: 6) {
-                                Text(alarm.label).font(.headline).lineLimit(2)
-                                Image(systemName: "chevron.right").font(.caption)
-                            }
-                            .padding(.top, 12)
-                            Text(repeatDescription(alarm)).font(.footnote).foregroundStyle(Night.muted)
+                                .font(.system(size: 84, weight: .light)).monospacedDigit()
+                                .lineLimit(1).minimumScaleFactor(0.52)
+                            Text(dateSummary(date)).font(.subheadline.weight(.medium))
                         }
+                        .shadow(color: Night.ink.opacity(0.55), radius: 5, y: 1)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityHint("编辑闹钟")
-                    .accessibilityIdentifier("alarm-\(alarm.label)")
-                    enabledSwitch(alarm)
-                }
-            } else {
-                Text(model.saved.alarms.isEmpty ? "还没有闹钟" : "闹钟已关闭")
-                    .font(.largeTitle.weight(.light))
-                if model.saved.alarms.isEmpty {
-                    addButton(iconOnly: false).padding(.top, 24)
+                    Spacer(minLength: 98)
+                } else {
+                    Text(model.saved.alarms.isEmpty ? "还没有闹钟" : "闹钟已关闭")
+                        .font(.largeTitle.weight(.light))
+                    Spacer(minLength: 92)
+                    if model.saved.alarms.isEmpty { addButton(iconOnly: false) }
                 }
             }
+            .padding(.horizontal, Night.margin)
+            .padding(.top, inset + 8)
+            .padding(.bottom, 14)
+            .frame(minHeight: sceneHeight)
+            .background {
+                Panorama(name: "dawn", alignSun: true)
+                    .overlay { DawnHalo() }
+            }
+            if let (alarm, date) = next {
+                focusPanel(alarm, date)
+                    .padding(.horizontal, Night.margin)
+                    .padding(.top, -70)
+            }
         }
-        .padding(.horizontal, Night.margin)
-        .padding(.top, inset + 8)
-        .padding(.bottom, 24)
-        .frame(minHeight: 300 + inset, alignment: .top)
-        .background { Panorama(name: "dawn") }
+        .padding(.bottom, 12)
+    }
+
+    private func focusPanel(_ alarm: Alarm, _ date: Date) -> some View {
+        let sound = Sound.alarms.first { $0.id == alarm.sound }?.name
+        let detail = [repeatDescription(alarm), sound].compactMap { $0 }.joined(separator: " · ")
+        let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
+        return VStack(spacing: 13) {
+            HStack(spacing: 8) {
+                Button { editing = alarm } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "alarm")
+                            .font(.title3).foregroundStyle(Night.apricot)
+                            .frame(width: 44, height: 44)
+                            .background(Night.apricot.opacity(0.10), in: Circle())
+                            .overlay(Circle().strokeBorder(Night.apricot.opacity(0.18)))
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack(spacing: 5) {
+                                Text(alarm.label).font(.headline).lineLimit(2)
+                                Image(systemName: "chevron.right").font(.caption2.bold())
+                                    .foregroundStyle(Night.muted)
+                            }
+                            Text(detail).font(.footnote).foregroundStyle(Night.muted)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("编辑闹钟")
+                .accessibilityIdentifier("alarm-\(alarm.label)")
+                enabledSwitch(alarm)
+            }
+            Rectangle().fill(Night.paper.opacity(0.1)).frame(height: 1)
+            AlarmWeek(alarm: alarm, now: model.now, next: date)
+        }
+        .padding(15)
+        .background(LinearGradient(colors: [Color(red: 0.18, green: 0.18, blue: 0.25).opacity(0.94),
+                                             Night.raised, Night.raised.opacity(0.84)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing), in: shape)
+        .overlay(shape.strokeBorder(Night.apricot.opacity(0.22)))
     }
 
     private func addButton(iconOnly: Bool) -> some View {
@@ -121,7 +166,7 @@ struct AlarmListView: View {
             } else {
                 Label("添加闹钟", systemImage: "plus")
                     .font(.headline).foregroundStyle(Night.ink)
-                    .padding(.horizontal, 22).padding(.vertical, 14)
+                    .frame(maxWidth: .infinity, minHeight: 54)
                     .background(Night.apricot, in: Capsule())
             }
         }
@@ -183,6 +228,11 @@ struct AlarmListView: View {
                 .foregroundStyle(Night.apricot)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 16)
+        .padding(.top, 16)
+        .padding(.bottom, model.notificationAllowed ? 16 : 6)
+        .background(Night.raised.opacity(0.64), in: RoundedRectangle(cornerRadius: 20))
     }
 
     @ViewBuilder private var notificationOptions: some View {

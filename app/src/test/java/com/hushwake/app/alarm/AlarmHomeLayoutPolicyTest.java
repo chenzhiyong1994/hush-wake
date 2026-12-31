@@ -6,6 +6,7 @@ import static org.junit.Assert.assertTrue;
 
 import com.hushwake.app.domain.Alarm;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.List;
@@ -13,6 +14,30 @@ import org.junit.Test;
 
 public final class AlarmHomeLayoutPolicyTest {
     private static final ZoneId ZONE = ZoneId.of("Asia/Shanghai");
+
+    @Test
+    public void weekDoesNotMarkElapsedOrUnscheduledDaysAcrossNewYear() {
+        LocalDate today = LocalDate.of(2026, 12, 31);
+        Alarm weekdays = new Alarm(1L, 7, 30, 31, "", "soft_chime", 50, 15, true,
+                5, 120, true, Long.MIN_VALUE, 1L, 1L);
+        List<AlarmHomeLayoutPolicy.Day> days =
+                AlarmHomeLayoutPolicy.week(weekdays, today, today.plusDays(1));
+        assertEquals(7, days.size());
+        assertEquals(new AlarmHomeLayoutPolicy.Day(today, false, false), days.get(0));
+        assertTrue(days.get(1).next());
+        assertEquals(List.of(4, 5, 6), days.stream().filter(AlarmHomeLayoutPolicy.Day::repeats)
+                .map(day -> day.date().getDayOfMonth()).toList());
+    }
+
+    @Test
+    public void weekIncludesDistantTargetWithoutInventingRepeats() {
+        LocalDate today = LocalDate.of(2027, 1, 1);
+        Alarm once = oneTime(1L, 2027, 1, 8, 7, 0, true);
+        List<AlarmHomeLayoutPolicy.Day> days =
+                AlarmHomeLayoutPolicy.week(once, today, today.plusDays(7));
+        assertEquals(new AlarmHomeLayoutPolicy.Day(today.plusDays(7), true, false), days.get(6));
+        assertEquals(1, days.stream().filter(day -> day.next() || day.repeats()).count());
+    }
 
     @Test
     public void activeOneTimeAlarmRemainsTheFocusAfterItsScheduleIsConsumed() {

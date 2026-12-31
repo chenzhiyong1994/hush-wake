@@ -3,12 +3,15 @@ package com.hushwake.app;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.Switch;
 import android.widget.TextView;
@@ -16,9 +19,11 @@ import com.hushwake.app.alarm.AlarmHomeLayoutPolicy;
 import com.hushwake.app.alarm.AlarmSessionStore;
 import com.hushwake.app.alarm.AlarmSoundCatalog;
 import com.hushwake.app.domain.Alarm;
+import com.hushwake.app.ui.DawnDial;
 import com.hushwake.app.ui.Ui;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -37,7 +42,13 @@ final class AlarmPage {
     void populate(LinearLayout root, List<Alarm> alarms, AlarmSessionStore.Snapshot active) {
         AlarmHomeLayoutPolicy.Layout layout = AlarmHomeLayoutPolicy.arrange(
                 alarms, active.alarmId(), active.state(), Instant.now(), ZoneId.systemDefault());
-        root.addView(heading(layout, active));
+        // Expand a single scenic header into spare viewport height. Never push a list or
+        // a warning off screen just to grow the artwork.
+        boolean expand = layout.others().isEmpty() && !layout.focusRinging()
+                && host.getResources().getConfiguration().screenHeightDp <= 1024;
+        root.setWeightSum(1f);
+        root.addView(heading(layout, active), new LinearLayout.LayoutParams(-1, -2, expand ? .65f : 0));
+        root.addView(Ui.space(host, 6));
         host.addOutputWarning(root);
         host.addAlarmWarning(root);
 
@@ -45,9 +56,21 @@ final class AlarmPage {
         list.setPadding(dp(20), dp(22), dp(20), 0);
         root.addView(list);
         if (layout.others().isEmpty()) {
-            Button add = Ui.button(host, "添加闹钟", alarms.isEmpty());
-            add.setOnClickListener(v -> create());
-            list.addView(add);
+            LinearLayout action = new LinearLayout(host) {
+                @Override public CharSequence getAccessibilityClassName() {
+                    return Button.class.getName();
+                }
+            };
+            action.setGravity(Gravity.CENTER);
+            action.setBackground(Ui.surface(host, Ui.ACID, 32));
+            TextView add = Ui.text(host, "添加闹钟", 17, Ui.INK, Ui.medium());
+            add.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_plus, 0, 0, 0);
+            add.setCompoundDrawableTintList(ColorStateList.valueOf(Ui.INK));
+            add.setCompoundDrawablePadding(dp(6));
+            add.setPadding(0, dp(15), 0, dp(15));
+            action.addView(add, new LinearLayout.LayoutParams(-2, -2));
+            action.setOnClickListener(v -> create());
+            list.addView(action);
             return;
         }
 
@@ -76,74 +99,154 @@ final class AlarmPage {
     }
 
     private View heading(AlarmHomeLayoutPolicy.Layout layout, AlarmSessionStore.Snapshot active) {
-        LinearLayout scene = column();
-        scene.setPadding(dp(20), dp(6), dp(20), dp(12));
-        scene.addView(host.outputBanner());
         Alarm alarm = layout.focus();
+        boolean ringing = layout.focusRinging();
         boolean empty = alarm == null;
-        int height = Math.min(empty ? 396 : 336, Math.round(
-                host.getResources().getConfiguration().screenWidthDp * (empty ? .95f : .8f)));
+        int screenHeight = host.getResources().getConfiguration().screenHeightDp;
+        float portion = empty ? (layout.others().isEmpty() ? .61f : .44f)
+                : ringing ? .37f : layout.others().isEmpty() ? .48f : .42f;
+        int height = Math.min(empty ? 552 : 456, Math.max(280, Math.round(screenHeight * portion)));
+        LinearLayout scene = column();
+        scene.setPadding(dp(20), dp(8), dp(20), dp(12));
+        scene.addView(host.outputBanner());
+        FrameLayout panorama = Ui.landscape(host, R.drawable.wake_dawn, scene, height, 0);
+        panorama.addView(new DawnDial(host), 0, new FrameLayout.LayoutParams(-1, -1));
+        scene.addView(Ui.space(host, 12), new LinearLayout.LayoutParams(-1, dp(12), 1));
         if (empty) {
-            scene.addView(Ui.space(host, 72), new LinearLayout.LayoutParams(-1, dp(72), 1));
             TextView title = Ui.text(host, layout.others().isEmpty()
-                    ? "还没有闹钟" : "闹钟已关闭", 29, Ui.PAPER, Ui.medium());
+                    ? "还没有闹钟" : "闹钟已关闭", 30, Ui.PAPER, Ui.medium());
             title.setAccessibilityHeading(true);
             title.setShadowLayer(dp(6), 0, dp(1), 0x88000000);
             scene.addView(title);
-            scene.addView(Ui.space(host, 14));
-        } else {
-            boolean ringing = layout.focusRinging();
-            Instant target = layout.focusAt();
-            String time = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
-                    .format(target.atZone(ZoneId.systemDefault()));
-            String heading = ringing ? activeTitle(active) : !host.scheduleReady() ? "计划时间"
-                    : alarm.isSnoozed() ? "稍后提醒" : "下一次响铃";
-
-            scene.addView(Ui.space(host, 18), new LinearLayout.LayoutParams(-1, dp(18), 1));
-            LinearLayout main = column();
-            TextView caption = Ui.text(host, heading, 16, Ui.ACID, Ui.medium());
-            caption.setAccessibilityHeading(true);
-            main.addView(caption);
-            TextView digits = clock(time, 84);
-            main.addView(digits, new LinearLayout.LayoutParams(-1, dp(96)));
-            String date = DateTimeFormatter.ofPattern("M月d日 E", Locale.SIMPLIFIED_CHINESE)
-                    .format(target.atZone(ZoneId.systemDefault()));
-            TextView when = Ui.text(host, date, 14, Ui.PAPER, Ui.medium());
-            when.setShadowLayer(dp(6), 0, dp(1), 0xDD070A10);
-            main.addView(when);
-            if (!ringing && host.scheduleReady()) updateCountdown(when, target, date);
-            LinearLayout focus = row();
-            focus.setWeightSum(1f);
-            focus.addView(main, new LinearLayout.LayoutParams(0, -2, .72f));
-            focus.setOnClickListener(v -> edit(alarm));
-            scene.addView(focus);
-            scene.addView(Ui.space(host, 20), new LinearLayout.LayoutParams(-1, dp(20), 1));
-            LinearLayout footer = row();
-            TextView summary = Ui.text(host, description(alarm), 15, Ui.PAPER, Ui.medium());
-            summary.setMaxLines(2);
-            summary.setEllipsize(TextUtils.TruncateAt.END);
-            summary.setMinHeight(dp(48));
-            summary.setGravity(Gravity.CENTER_VERTICAL);
-            summary.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_edit_time, 0, 0, 0);
-            summary.setCompoundDrawablePadding(dp(8));
-            summary.setCompoundDrawableTintList(ColorStateList.valueOf(Ui.ACID));
-            summary.setPadding(0, 0, dp(16), 0);
-            summary.setOnClickListener(v -> edit(alarm));
-            footer.addView(summary, share());
-            footer.addView(toggle(alarm, time, true));
-            scene.addView(footer);
-            if (ringing) {
-                TextView status = Ui.text(host, Ui.detail(active.detail()), 14,
-                        "BLOCKED".equals(active.state()) ? Ui.DANGER : Ui.PAPER, Ui.medium());
-                status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-                scene.addView(status);
-                Button stop = Ui.button(host, "停止响铃", true);
-                stop.setOnClickListener(v -> host.stopIfRinging(alarm.id()));
-                Ui.marginTop(stop, 14);
-                scene.addView(stop);
-            }
+            scene.addView(Ui.space(host, 92), new LinearLayout.LayoutParams(-1, dp(92), 1));
+            return panorama;
         }
-        return Ui.landscape(host, R.drawable.wake_dawn, scene, height, 0);
+
+        Instant target = layout.focusAt();
+        ZoneId zone = ZoneId.systemDefault();
+        String time = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT).format(target.atZone(zone));
+        String heading = ringing ? activeTitle(active) : !host.scheduleReady() ? "计划时间"
+                : alarm.isSnoozed() ? "稍后提醒" : "下一次响铃";
+        TextView caption = Ui.text(host, heading, 16, Ui.ACID, Ui.medium());
+        caption.setAccessibilityHeading(true);
+        caption.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_daybreak, 0, 0, 0);
+        caption.setCompoundDrawablePadding(dp(7));
+        caption.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout main = column();
+        main.addView(caption);
+        TextView digits = clock(time, 92);
+        main.addView(digits, new LinearLayout.LayoutParams(-1, dp(108)));
+        String date = DateTimeFormatter.ofPattern("M月d日 E", Locale.SIMPLIFIED_CHINESE)
+                .format(target.atZone(zone));
+        TextView when = Ui.text(host, date, 15, Ui.PAPER, Ui.medium());
+        when.setShadowLayer(dp(6), 0, dp(1), 0xDD070A10);
+        main.addView(when);
+        if (!ringing && host.scheduleReady()) updateCountdown(when, target, date);
+        main.setOnClickListener(v -> edit(alarm));
+        LinearLayout focus = row();
+        focus.setWeightSum(1f);
+        focus.addView(main, new LinearLayout.LayoutParams(0, -2, .72f));
+        scene.addView(focus);
+        scene.addView(Ui.space(host, 96), new LinearLayout.LayoutParams(-1, dp(96), 1));
+
+        LinearLayout column = column();
+        column.addView(panorama, new LinearLayout.LayoutParams(-1, -2, 1));
+        LinearLayout panel = Ui.card(host, Ui.PANEL);
+        GradientDrawable surface = Ui.round(host, Ui.PANEL, 26, 0x35FFE4CB);
+        surface.setOrientation(GradientDrawable.Orientation.TL_BR);
+        surface.setColors(new int[] {0xF02E2D40, 0xF21E253B, 0xF0151B2D});
+        panel.setBackground(surface);
+        panel.setPadding(dp(16), dp(14), dp(16), dp(14));
+        panel.addView(focusRow(alarm, time));
+        if (ringing) {
+            TextView status = Ui.text(host, Ui.detail(active.detail()), 14,
+                    "BLOCKED".equals(active.state()) ? Ui.DANGER : Ui.PAPER, Ui.medium());
+            status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+            panel.addView(status);
+            Button stop = Ui.button(host, "停止响铃", true);
+            stop.setOnClickListener(v -> host.stopIfRinging(alarm.id()));
+            Ui.marginTop(stop, 14);
+            panel.addView(stop);
+        } else {
+            panel.addView(Ui.space(host, 12));
+            panel.addView(Ui.divider(host));
+            panel.addView(Ui.space(host, 14));
+            LinearLayout calendar = row();
+            calendar.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+            showWeek(calendar, alarm, target.atZone(zone).toLocalDate());
+            panel.addView(calendar);
+        }
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.setMargins(dp(20), -dp(76), dp(20), 0);
+        column.addView(panel, params);
+        return column;
+    }
+
+    private LinearLayout focusRow(Alarm alarm, String time) {
+        LinearLayout line = row();
+        LinearLayout edit = row();
+        edit.setBackground(Ui.surface(host, 0, 20));
+        ImageView bell = new ImageView(host);
+        bell.setImageResource(R.drawable.ic_nav_alarm);
+        bell.setImageTintList(ColorStateList.valueOf(Ui.ACID));
+        bell.setBackground(Ui.round(host, 0x19FFD3A0, 24, 0x28FFD3A0));
+        bell.setScaleType(ImageView.ScaleType.CENTER);
+        edit.addView(bell, new LinearLayout.LayoutParams(dp(46), dp(46)));
+        LinearLayout copy = column();
+        copy.setPadding(dp(12), 0, dp(8), 0);
+        String sound = AlarmSoundCatalog.find(alarm.soundId()).label();
+        String label = alarm.label().isBlank() ? sound : alarm.label();
+        String subtitle = repeatSummary(alarm.repeatMask()) + (alarm.label().isBlank() ? "" : " · " + sound);
+        TextView title = Ui.text(host, label, 17, Ui.PAPER, Ui.medium());
+        title.setMaxLines(2);
+        title.setEllipsize(TextUtils.TruncateAt.END);
+        title.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_chevron, 0);
+        title.setCompoundDrawableTintList(ColorStateList.valueOf(Ui.MUTED));
+        title.setCompoundDrawablePadding(dp(4));
+        copy.addView(title, new LinearLayout.LayoutParams(-2, -2));
+        copy.addView(Ui.space(host, 4));
+        copy.addView(Ui.text(host, subtitle, 13, Ui.MUTED, Typeface.DEFAULT));
+        edit.addView(copy, share());
+        edit.setMinimumHeight(dp(52));
+        edit.setOnClickListener(v -> edit(alarm));
+        line.addView(edit, share());
+        line.addView(toggle(alarm, time, true));
+        return line;
+    }
+
+    // Read-only overview. The accessible date and repeat rule are already present above.
+    private void showWeek(LinearLayout calendar, Alarm alarm, LocalDate nextDate) {
+        ZoneId zone = ZoneId.systemDefault();
+        LocalDate today = LocalDate.now(zone);
+        calendar.removeAllViews();
+        for (AlarmHomeLayoutPolicy.Day day : AlarmHomeLayoutPolicy.week(alarm, today, nextDate)) {
+            LinearLayout cell = column();
+            cell.setGravity(Gravity.CENTER);
+            cell.setPadding(0, dp(8), 0, dp(8));
+            if (day.next()) cell.setBackground(Ui.round(host, Ui.ACID, 18, 0));
+            int tint = day.next() ? Ui.INK : day.repeats() ? Ui.ACID : Ui.MUTED;
+            String week = String.valueOf("一二三四五六日".charAt(day.date().getDayOfWeek().getValue() - 1));
+            cell.addView(calendarText(week, 12, tint));
+            cell.addView(Ui.space(host, 5));
+            cell.addView(calendarText(String.valueOf(day.date().getDayOfMonth()), 18, tint));
+            cell.addView(Ui.space(host, 5));
+            View dot = new View(host);
+            if (day.next() || day.repeats()) dot.setBackground(Ui.round(host, tint, 2, 0));
+            cell.addView(dot, new LinearLayout.LayoutParams(dp(4), dp(4)));
+            LinearLayout.LayoutParams params = share();
+            params.setMargins(dp(1), 0, dp(1), 0);
+            calendar.addView(cell, params);
+        }
+        long midnight = today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli();
+        timer.postDelayed(() -> showWeek(calendar, alarm, nextDate), Math.max(1000, midnight - System.currentTimeMillis()));
+    }
+
+    private TextView calendarText(String text, int size, int color) {
+        TextView view = Ui.text(host, text, size, color, Ui.medium());
+        view.setGravity(Gravity.CENTER);
+        view.setMaxLines(1);
+        view.setAutoSizeTextTypeUniformWithConfiguration(10, size, 1, TypedValue.COMPLEX_UNIT_DIP);
+        return view;
     }
 
     private static String activeTitle(AlarmSessionStore.Snapshot active) {

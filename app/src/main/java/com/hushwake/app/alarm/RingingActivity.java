@@ -10,6 +10,8 @@ import android.content.res.Configuration;
 import android.graphics.Insets;
 import android.graphics.Rect;
 import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.util.TypedValue;
@@ -18,6 +20,8 @@ import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextClock;
@@ -25,6 +29,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 import com.hushwake.app.R;
 import com.hushwake.app.ui.AmbientWaveView;
+import com.hushwake.app.ui.RingDialView;
 import com.hushwake.app.ui.Ui;
 
 public final class RingingActivity extends Activity {
@@ -105,15 +110,21 @@ public final class RingingActivity extends Activity {
         body.setOrientation(wide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
         body.setGravity(Gravity.CENTER_VERTICAL);
         scroll.addView(body, new ScrollView.LayoutParams(-1, -2));
-        int height = wide
-                ? 190
-                : Math.min(412, Math.round(Math.min(config.screenWidthDp * .8f, config.screenHeightDp * .36f)));
+        int statusSpace = config.fontScale > 1.3f ? 416 : 346;
+        int diameter = Math.min(360, Math.round(Math.min(
+                config.screenWidthDp * (wide ? .4f : .85f),
+                Math.max(206, config.screenHeightDp - (wide ? 160 : statusSpace)) * .9f)));
+        boolean labelBelow = diameter < 245 || config.fontScale > 1.3f;
+        name = Ui.text(this, getString(R.string.app_name), 18, Ui.PAPER, Ui.medium());
+        if (!labelBelow) name.setMaxLines(2);
+        name.setGravity(Gravity.CENTER);
+        name.setEllipsize(TextUtils.TruncateAt.END);
         body.addView(
-                Ui.landscape(this, R.drawable.wake_dawn, clockFace(), height, 0),
-                wide ? new LinearLayout.LayoutParams(0, -1, 1) : new LinearLayout.LayoutParams(-1, -2));
+                clockFace(diameter, wide, labelBelow),
+                wide ? new LinearLayout.LayoutParams(0, -1, 1) : new LinearLayout.LayoutParams(-1, -2, 1));
         body.addView(
-                outputStatus(),
-                wide ? new LinearLayout.LayoutParams(0, -2, 1) : new LinearLayout.LayoutParams(-1, -2, 1));
+                outputStatus(labelBelow),
+                wide ? new LinearLayout.LayoutParams(0, -2, 1) : new LinearLayout.LayoutParams(-1, -2));
         root.addView(actions(wide));
         root.setOnApplyWindowInsetsListener((view, insets) -> {
             Insets safe = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
@@ -123,16 +134,19 @@ public final class RingingActivity extends Activity {
         return root;
     }
 
-    private View clockFace() {
+    private View clockFace(int diameter, boolean wide, boolean labelBelow) {
+        FrameLayout scene = new FrameLayout(this);
+        scene.setMinimumHeight(Ui.dp(this, diameter * 1.11f));
+        scene.addView(new RingDialView(this, diameter, wide), new FrameLayout.LayoutParams(-1, -1));
         LinearLayout face = new LinearLayout(this);
         face.setOrientation(LinearLayout.VERTICAL);
-        face.setGravity(Gravity.CENTER_VERTICAL);
-        face.setPadding(Ui.dp(this, 24), Ui.dp(this, 20), 0, Ui.dp(this, 20));
-        name = Ui.text(this, getString(R.string.app_name), 18, Ui.PAPER, Ui.medium());
-        name.setMaxLines(2);
-        name.setEllipsize(TextUtils.TruncateAt.END);
-        name.setPadding(Ui.dp(this, 3), 0, 0, 0);
-        face.addView(name);
+        face.setGravity(Gravity.CENTER);
+        ImageView alarm = new ImageView(this);
+        alarm.setImageResource(R.drawable.ic_nav_alarm);
+        alarm.setColorFilter(Ui.ACID);
+        alarm.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        int icon = Ui.dp(this, diameter < 246 ? 20 : 26);
+        face.addView(alarm, new LinearLayout.LayoutParams(icon, icon));
 
         TextClock time = new TextClock(this);
         time.setFormat12Hour("HH:mm");
@@ -143,28 +157,29 @@ public final class RingingActivity extends Activity {
         time.setFontFeatureSettings("tnum");
         time.setMaxLines(1);
         time.setIncludeFontPadding(false);
-        time.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-        time.setAutoSizeTextTypeUniformWithConfiguration(28, 88, 1, TypedValue.COMPLEX_UNIT_DIP);
-        face.addView(time, new LinearLayout.LayoutParams(-1, Ui.dp(this, 104)));
+        time.setGravity(Gravity.CENTER);
+        time.setAutoSizeTextTypeUniformWithConfiguration(28, 92, 1, TypedValue.COMPLEX_UNIT_DIP);
+        face.addView(time, new LinearLayout.LayoutParams(-1, Ui.dp(this, diameter * .34f)));
 
-        // Leave the sunrise on the right unobstructed.
-        LinearLayout scene = new LinearLayout(this);
-        scene.setWeightSum(1f);
-        scene.addView(face, new LinearLayout.LayoutParams(0, -1, .64f));
+        if (!labelBelow) {
+            face.addView(name, new LinearLayout.LayoutParams(Ui.dp(this, diameter * .61f), -2));
+        }
+        scene.addView(face, new FrameLayout.LayoutParams(Ui.dp(this, diameter * .72f), -2, Gravity.CENTER));
         return scene;
     }
 
-    private View outputStatus() {
+    private View outputStatus(boolean labelBelow) {
         LinearLayout column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
         column.setGravity(Gravity.CENTER);
         int margin = Ui.dp(this, 24);
-        int space = Ui.dp(this, getResources().getConfiguration().screenHeightDp < 600 ? 8 : 24);
-        column.setPadding(margin, space, margin, space);
+        boolean compact = getResources().getConfiguration().screenHeightDp < 730;
+        column.setPadding(margin, Ui.dp(this, compact ? 4 : 12), margin, Ui.dp(this, compact ? 12 : 30));
         column.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        if (labelBelow) column.addView(name, new LinearLayout.LayoutParams(-1, -2));
         wave = new AmbientWaveView(this, false);
-        column.addView(wave, new LinearLayout.LayoutParams(Ui.dp(this, 108), Ui.dp(this, 36)));
-        status = Ui.text(this, "", 20, Ui.PAPER, Ui.medium());
+        column.addView(wave, new LinearLayout.LayoutParams(Ui.dp(this, 148), Ui.dp(this, compact ? 28 : 40)));
+        status = Ui.text(this, "", 21, Ui.PAPER, Ui.medium());
         status.setGravity(Gravity.CENTER);
         status.setPadding(0, Ui.dp(this, 12), 0, Ui.dp(this, 6));
         column.addView(status);
@@ -183,11 +198,13 @@ public final class RingingActivity extends Activity {
         int side = Ui.dp(this, 24);
         row.setPadding(side, Ui.dp(this, 8), side, wide ? Ui.dp(this, 12) : side);
         Button stop = Ui.button(this, "停止", true);
+        actionIcon(stop, R.drawable.ic_stop, Ui.INK);
         stop.setMinHeight(Ui.dp(this, 60));
         stop.setTextSize(18);
         stop.setOnClickListener(v -> send(AlarmRingingService.ACTION_STOP));
         row.addView(stop, new LinearLayout.LayoutParams(wide ? 0 : -1, -2, wide ? 1 : 0));
         snooze = Ui.button(this, snoozeLabel(), false);
+        actionIcon(snooze, R.drawable.ic_nav_moon, Ui.ACID);
         snooze.setMinHeight(Ui.dp(this, 60));
         snooze.setTextSize(16);
         snooze.setOnClickListener(v -> {
@@ -200,6 +217,18 @@ public final class RingingActivity extends Activity {
         else params.topMargin = Ui.dp(this, 12);
         row.addView(snooze, params);
         return row;
+    }
+
+    private void actionIcon(Button button, int icon, int tint) {
+        if (getResources().getConfiguration().fontScale > 1.5f) return;
+        Drawable mark = getDrawable(icon).mutate();
+        mark.setTint(tint);
+        Drawable balance = new ColorDrawable(android.graphics.Color.TRANSPARENT);
+        int size = Ui.dp(this, 24);
+        mark.setBounds(0, 0, size, size);
+        balance.setBounds(0, 0, size, size);
+        button.setCompoundDrawablesRelative(mark, null, balance, null);
+        button.setPaddingRelative(Ui.dp(this, 20), Ui.dp(this, 10), Ui.dp(this, 20), Ui.dp(this, 10));
     }
 
     private void render(AlarmSessionStore.Snapshot snapshot) {

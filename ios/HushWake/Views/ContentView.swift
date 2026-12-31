@@ -92,12 +92,14 @@ struct SceneArtwork: View {
 
 struct Panorama: View {
     let name: String
+    var alignSun = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { bounds in
             SceneArtwork(name: name)
                 .frame(width: bounds.size.width, height: bounds.size.height)
+                .offset(x: alignSun ? -max(0, bounds.size.height * 1.5 - bounds.size.width) * 0.18 : 0)
                 .clipped()
                 .id(name)
                 .transition(.opacity)

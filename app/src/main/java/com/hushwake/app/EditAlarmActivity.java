@@ -7,6 +7,9 @@ import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.media.AudioManager;
 import android.os.Build;
@@ -125,7 +128,7 @@ public final class EditAlarmActivity extends Activity {
             form.addView(oemAutostartWarning);
         }
         addSchedule(form);
-        form.addView(Ui.space(this, 14));
+        form.addView(Ui.space(this, 12));
         addSounds(form);
 
         LinearLayout dock = column();
@@ -167,7 +170,7 @@ public final class EditAlarmActivity extends Activity {
         header.addView(toolbar);
 
         LinearLayout time = column();
-        time.setPadding(0, Ui.dp(this, 15), 0, 0);
+        time.setPadding(0, Ui.dp(this, 18), 0, Ui.dp(this, 8));
         time.addView(Ui.text(this, "唤醒时间", 14, Ui.PAPER, Ui.medium()));
         timeValue = Ui.text(this, "", 64, Ui.PAPER, Ui.display());
         timeValue.setIncludeFontPadding(false);
@@ -181,10 +184,14 @@ public final class EditAlarmActivity extends Activity {
         change.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_edit_time, 0);
         change.setCompoundDrawableTintList(ColorStateList.valueOf(Ui.ACID));
         change.setCompoundDrawablePadding(Ui.dp(this, 5));
+        change.setPadding(Ui.dp(this, 12), Ui.dp(this, 7), Ui.dp(this, 12), Ui.dp(this, 7));
+        change.setBackground(Ui.round(this, 0xAD141827, 24, 0x52FFD3A0));
         time.addView(change, new LinearLayout.LayoutParams(-2, -2));
+        time.setBackground(new RippleDrawable(
+                ColorStateList.valueOf(0x17FFD3A0), null, Ui.round(this, Ui.PAPER, 24, Ui.PAPER)));
         time.setOnClickListener(v -> showTimePicker());
         header.addView(time);
-        return Ui.landscape(this, R.drawable.wake_dawn, header, 224, 0);
+        return Ui.landscape(this, R.drawable.wake_dawn, header, 248, 0);
     }
 
     private TextView textAction(String value, int color) {
@@ -200,9 +207,12 @@ public final class EditAlarmActivity extends Activity {
     private void addSchedule(LinearLayout form) {
         LinearLayout field = new LinearLayout(this);
         field.setGravity(Gravity.CENTER_VERTICAL);
-        field.setBackground(Ui.round(this, Ui.PANEL, 16, Color.TRANSPARENT));
+        field.setBackground(Ui.round(this, Ui.PANEL, 16, Ui.LINE));
         field.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 16), 0);
         TextView caption = Ui.text(this, "标签", 15, Ui.PAPER, Ui.medium());
+        caption.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_edit_tag, 0, 0, 0);
+        caption.setCompoundDrawableTintList(ColorStateList.valueOf(Ui.MUTED));
+        caption.setCompoundDrawablePadding(Ui.dp(this, 10));
         field.addView(caption);
         label = new EditText(this);
         label.setId(View.generateViewId());
@@ -221,7 +231,7 @@ public final class EditAlarmActivity extends Activity {
         form.addView(field);
 
         LinearLayout heading = new LinearLayout(this);
-        heading.setPadding(0, Ui.dp(this, 20), 0, Ui.dp(this, 10));
+        heading.setPadding(0, Ui.dp(this, 22), 0, Ui.dp(this, 12));
         heading.setGravity(Gravity.CENTER_VERTICAL);
         TextView repeat = Ui.text(this, "重复", 16, Ui.PAPER, Ui.medium());
         repeat.setAccessibilityHeading(true);
@@ -232,9 +242,17 @@ public final class EditAlarmActivity extends Activity {
         heading.addView(repeatSummary, new LinearLayout.LayoutParams(0, -2, 1));
         form.addView(heading);
 
-        LinearLayout days = new LinearLayout(this);
-        days.setBaselineAligned(false);
+        Configuration config = getResources().getConfiguration();
+        int perRow = config.screenWidthDp >= 340 && config.fontScale <= 1.5f ? 7 : 4;
+        LinearLayout days = null;
         for (int i = 0; i < weekdayChoices.length; i++) {
+            if (i % perRow == 0) {
+                days = new LinearLayout(this);
+                days.setBaselineAligned(false);
+                days.setWeightSum(perRow);
+                if (i > 0) days.setPadding(0, Ui.dp(this, 8), 0, 0);
+                form.addView(days);
+            }
             String name = "一二三四五六日".substring(i, i + 1);
             TextView choice = Ui.choice(this, name, false);
             choice.setPadding(0, Ui.dp(this, 7), 0, Ui.dp(this, 7));
@@ -244,11 +262,10 @@ public final class EditAlarmActivity extends Activity {
             int dayIndex = i;
             choice.setOnClickListener(v -> toggleWeekday(dayIndex));
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -2, 1);
-            if (i > 0) params.leftMargin = Ui.dp(this, 5);
+            if (i % perRow != 0) params.leftMargin = Ui.dp(this, 6);
             days.addView(choice, params);
             weekdayChoices[i] = choice;
         }
-        form.addView(days);
     }
 
     private void addSounds(LinearLayout form) {
@@ -269,29 +286,30 @@ public final class EditAlarmActivity extends Activity {
 
         List<AlarmSoundCatalog.Item> items = AlarmSoundCatalog.all();
         Configuration config = getResources().getConfiguration();
-        int columns = config.screenWidthDp >= 300 * config.fontScale ? 2 : 1;
+        // Leave room for both the illustrated sound and the action at large font sizes.
+        int columns = config.screenWidthDp >= 224 + 120 * config.fontScale ? 2 : 1;
         for (int i = 0; i < items.size(); i += columns) {
             LinearLayout row = new LinearLayout(this);
             row.setBaselineAligned(false);
-            if (i > 0) row.setPadding(0, Ui.dp(this, 8), 0, 0);
+            if (i > 0) row.setPadding(0, Ui.dp(this, 10), 0, 0);
             for (int j = 0; j < columns && i + j < items.size(); j++) {
                 AlarmSoundCatalog.Item item = items.get(i + j);
                 TextView sound = Ui.text(this, item.label(), 15, Ui.PAPER, Ui.medium());
-                sound.setMinHeight(Ui.dp(this, 54));
+                sound.setMinHeight(Ui.dp(this, 62));
                 sound.setGravity(Gravity.CENTER_VERTICAL);
-                sound.setPadding(Ui.dp(this, 14), Ui.dp(this, 8), Ui.dp(this, 10), Ui.dp(this, 8));
-                sound.setCompoundDrawablePadding(Ui.dp(this, 8));
+                sound.setPadding(Ui.dp(this, 10), Ui.dp(this, 8), Ui.dp(this, 10), Ui.dp(this, 8));
+                sound.setCompoundDrawablePadding(Ui.dp(this, 7));
                 sound.setContentDescription(item.label() + "，" + item.note() + "，选择并试听");
                 sound.setOnClickListener(v -> selectSound(item.id(), true));
                 LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -2, 1);
-                if (j > 0) params.leftMargin = Ui.dp(this, 8);
+                if (j > 0) params.leftMargin = Ui.dp(this, 10);
                 row.addView(sound, params);
                 soundChoices.add(sound);
             }
             form.addView(row);
         }
         previewStatus = Ui.text(this, MEDIA_NOTE, 13, Ui.MUTED, Typeface.DEFAULT);
-        previewStatus.setPadding(0, Ui.dp(this, 12), 0, 0);
+        previewStatus.setPadding(0, Ui.dp(this, 16), 0, 0);
         previewStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         form.addView(previewStatus);
     }
@@ -444,6 +462,7 @@ public final class EditAlarmActivity extends Activity {
         NumberPicker minutes = timeWheel(59, minute, "分钟");
         LinearLayout wheels = new LinearLayout(this);
         wheels.setGravity(Gravity.CENTER);
+        wheels.setBackground(Ui.round(this, Ui.INK, 20, Ui.LINE));
         wheels.addView(hours, new LinearLayout.LayoutParams(0, Ui.dp(this, 154), 1));
         TextView colon = Ui.text(this, ":", 32, Ui.ACID, Ui.display());
         colon.setGravity(Gravity.CENTER);
@@ -462,6 +481,7 @@ public final class EditAlarmActivity extends Activity {
         String[] labels = {"15 分钟后", "30 分钟后", "1 小时后"};
         for (int i = 0; i < offsets.length; i++) {
             TextView choice = Ui.choice(this, labels[i], false);
+            choice.setBackground(Ui.surface(this, Ui.RAISED, 24));
             choice.setMinHeight(Ui.dp(this, 48));
             choice.setPadding(Ui.dp(this, 2), Ui.dp(this, 6), Ui.dp(this, 2), Ui.dp(this, 6));
             int offset = offsets[i];
@@ -516,8 +536,31 @@ public final class EditAlarmActivity extends Activity {
             displayed[i] = String.format(java.util.Locale.ROOT, "%02d", i);
         }
         picker.setDisplayedValues(displayed);
-        picker.setBackground(Ui.round(this, Ui.GLASS, 16, Color.TRANSPARENT));
+        picker.setSelectionDividerHeight(Ui.dp(this, 1));
         return picker;
+    }
+
+    private record SoundMark(int icon, int tint) {}
+
+    private Drawable soundMark(String soundId) {
+        SoundMark mark = switch (soundId) {
+            case "bright_chime" -> new SoundMark(R.drawable.ic_edit_bell, 0xFFBCD5FF);
+            case "horizon" -> new SoundMark(R.drawable.ic_edit_wind, Ui.WARM);
+            case "deep_bell" -> new SoundMark(R.drawable.ic_edit_pulse, 0xFFC4B8FD);
+            case "wind_chimes" -> new SoundMark(R.drawable.ic_edit_sparkles, 0xFFFFBEB0);
+            case "morning_birds" -> new SoundMark(R.drawable.ic_edit_bird, 0xFFBDDCB2);
+            default -> new SoundMark(R.drawable.ic_edit_dawn, Ui.ACID);
+        };
+        GradientDrawable halo = new GradientDrawable();
+        halo.setShape(GradientDrawable.OVAL);
+        halo.setColor(Color.argb(26, Color.red(mark.tint()), Color.green(mark.tint()), Color.blue(mark.tint())));
+        Drawable icon = getDrawable(mark.icon()).mutate();
+        icon.setTint(mark.tint());
+        LayerDrawable badge = new LayerDrawable(new Drawable[]{halo, icon});
+        int inset = Ui.dp(this, 7);
+        badge.setLayerInset(1, inset, inset, inset, inset);
+        badge.setBounds(0, 0, Ui.dp(this, 34), Ui.dp(this, 34));
+        return badge;
     }
 
     private void selectSound(String soundId, boolean userInitiated) {
@@ -529,9 +572,10 @@ public final class EditAlarmActivity extends Activity {
             boolean selected = items.get(i).id().equals(selectedSoundId);
             TextView choice = soundChoices.get(i);
             choice.setSelected(selected);
-            choice.setCompoundDrawablesRelativeWithIntrinsicBounds(
-                    selected ? R.drawable.ic_check : R.drawable.ic_play, 0, 0, 0);
-            choice.setCompoundDrawableTintList(ColorStateList.valueOf(selected ? Ui.ACID : Ui.MUTED));
+            Drawable action = getDrawable(selected ? R.drawable.ic_check : R.drawable.ic_play).mutate();
+            action.setBounds(0, 0, Ui.dp(this, 17), Ui.dp(this, 17));
+            action.setTint(selected ? Ui.ACID : Ui.MUTED);
+            choice.setCompoundDrawablesRelative(soundMark(items.get(i).id()), null, action, null);
             choice.setTextColor(selected ? Ui.ACID : Ui.PAPER);
             choice.setBackground(
                     new RippleDrawable(
@@ -552,8 +596,13 @@ public final class EditAlarmActivity extends Activity {
         for (int i = 0; i < weekdayChoices.length; i++) {
             boolean checked = (repeatMask & Alarm.weekdayBit(i + 1)) != 0;
             weekdayChoices[i].setSelected(checked);
-            Ui.setChoiceSelected(weekdayChoices[i], checked);
+            weekdayChoices[i].setTextColor(checked ? Ui.INK : Ui.PAPER);
+            weekdayChoices[i].setBackground(new RippleDrawable(
+                    ColorStateList.valueOf(checked ? 0x300D1120 : 0x26FFFFFF),
+                    Ui.round(this, checked ? Ui.ACID : Ui.PANEL, 28, checked ? Ui.ACID : Ui.LINE),
+                    null));
         }
+        repeatSummary.setTextColor(repeatMask == 0 ? Ui.MUTED : Ui.ACID);
         repeatSummary.setText(switch (repeatMask) {
             case 0 -> "仅一次";
             case 31 -> "周一至周五";
