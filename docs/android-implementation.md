@@ -1,6 +1,6 @@
 # HushWake Android 实现与验证
 
-本文记录 `0.4.8-beta` 的工程入口；产品行为以 `hush-wake-prd.md` 为准，实体机安全验收以 `device-test-guide.md` 为准。
+本文对应 Android `0.5.0-beta`（versionCode 23）。产品行为见 [PRD](hush-wake-prd.md)，实体机安全验收见[测试指南](device-test-guide.md)。
 
 ## 运行结构
 
@@ -23,6 +23,8 @@
 
 ## 数据和升级
 
+- 从 `0.4.8-beta`（versionCode 22）升级时，包名仍为 `com.hushwake.app`，数据库仍为版本 4，本次无需迁移。使用同一签名的发布 APK 覆盖安装，核对已有闹钟、稍后提醒和助眠偏好。不同签名的调试包不能用于验证发布版覆盖升级。
+- 数据库版本 4 为稍后提醒新增 `snooze_target_epoch_ms`，保留精确触发时间。
 - 数据库版本 2 为一次性闹钟保存本地目标日期；版本 3 删除已废弃的 `playback_events` 表和索引。升级时保留闹钟；历史 `device_verifications` 表暂不迁移删除，但应用不再访问。
 - 应用不保存耳机名称、地址、哈希或人工验证结果；每次播放只使用 Android 当前提供的候选设备与实际路由证据。
 - 应用不提供独立设置/数据页；卸载应用仍会由系统删除应用沙箱内数据。

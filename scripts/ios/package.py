@@ -29,20 +29,26 @@ def main():
         info = plistlib.load(file)
     assert info["CFBundleIdentifier"] == "com.hushwake.app.ios"
     assert info["CFBundleSupportedPlatforms"] == ["iPhoneOS"], "A simulator app cannot be shipped as the device IPA"
-    expected_version = re.search(r'MARKETING_VERSION:\s*"([^"]+)"', (ROOT / "ios/project.yml").read_text()).group(1)
+    project = (ROOT / "ios/project.yml").read_text(encoding="utf-8")
+    expected_version = re.search(r'MARKETING_VERSION:\s*"([^"]+)"', project).group(1)
+    expected_build = re.search(r'CURRENT_PROJECT_VERSION:\s*"([^"]+)"', project).group(1)
     assert info["CFBundleShortVersionString"] == expected_version, "Xcode bundle version differs from the project version"
+    assert info["CFBundleVersion"] == expected_build, "Xcode build number differs from the project build"
     assert "audio" in info.get("UIBackgroundModes", []), "Background sleep playback requires the audio mode"
     assert info.get("CFBundleDisplayName") == "悄醒", "Application display identity was overwritten"
     assert (device / info["CFBundleExecutable"]).is_file()
     assert not (device / "embedded.mobileprovision").exists(), "Public unsigned build must contain no provisioning profile"
     assert not (device / "_CodeSignature").exists(), "Unexpected signing state"
-    assert len(list(device.glob("*.m4a"))) == 14, "Incomplete offline audio bundle"
     for bundle in (device, args.simulator):
+        assert len(list(bundle.glob("*.m4a"))) == 14, f"Incomplete offline audio in {bundle.name}"
         assert len(list(bundle.glob("wake_*.jpg"))) == 9, f"Incomplete illustrations in {bundle.name}"
     architectures = subprocess.check_output(["xcrun", "lipo", "-archs", str(device / info["CFBundleExecutable"])], text=True)
     assert "arm64" in architectures.split(), "The device app must include arm64"
     with (args.simulator / "Info.plist").open("rb") as file:
-        assert plistlib.load(file)["CFBundleSupportedPlatforms"] == ["iPhoneSimulator"]
+        simulator = plistlib.load(file)
+    assert simulator["CFBundleSupportedPlatforms"] == ["iPhoneSimulator"]
+    for key in ("CFBundleIdentifier", "CFBundleShortVersionString", "CFBundleVersion"):
+        assert simulator[key] == info[key], f"Simulator and device bundles disagree on {key}"
     version = info["CFBundleShortVersionString"]
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=True)
@@ -52,7 +58,10 @@ def main():
     shutil.copy(ROOT / "docs/audio-credits.md", output / "AUDIO-CREDITS.md")
     shutil.copy(ROOT / "LICENSE", output / "LICENSE")
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-    (output / "BUILD.txt").write_text(f"Source commit: {commit}\niOS {version} beta\nSigning: UNSIGNED (device)\n", encoding="utf-8")
+    (output / "BUILD.txt").write_text(
+        f"Source commit: {commit}\niOS {version} beta\nBuild: {expected_build}\nSigning: UNSIGNED (device)\n",
+        encoding="utf-8",
+    )
     files = sorted(path for path in output.iterdir() if path.is_file() and path.name != "SHA256SUMS.txt")
     checksums = "".join(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}\n" for path in files)
     (output / "SHA256SUMS.txt").write_text(checksums, encoding="utf-8")

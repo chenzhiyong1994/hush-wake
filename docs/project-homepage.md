@@ -30,6 +30,8 @@ Actions 使用固定 commit，部署权限仅授予发布 job，目标环境为 
 
 发布 Android 或 iOS 新版本后，同步 `site/index.html`、`README.md`、`README.zh-CN.md` 的平台版本、下载链接与测试版说明，并运行检查；同时核对 README 横幅及仓库 About 的平台描述。安装包、模拟器包、源码与校验文件必须已经出现在对应 GitHub Release 中。主页不自动选取“latest”，避免把预发布版本与稳定版混淆。修改兼容等级、隐私承诺或功能说明时，先核对当前 PRD 和实现证据。
 
-iOS 下载入口必须明确 IPA 未签名、需个人签名安装，并在下载前说明有声闹钟仅前台、后台及锁屏仅无声通知、助眠声可后台播放。iOS 不涉及 App Store 上架，分发和实体机验收状态应分别说明。首版 iOS 附件复用已有 Android Release，下载源码应指向专用 iOS 源码 ZIP，不能指向不含 iOS 工程的旧标签自动归档。
+iOS 下载入口必须明确 IPA 未签名、需个人签名安装，并在下载前说明有声闹钟仅前台、后台及锁屏仅无声通知、助眠声可后台播放。iOS 不涉及 App Store 上架，分发和实体机验收状态应分别说明。
+
+本次 GitHub 预发布标签为 `v0.5.0-beta`，Android APK 版本为 `0.5.0-beta`，iOS 附件版本为 `0.2.0-beta`。源码入口使用与 iOS 二进制对应的专用 ZIP，构建提交见 `BUILD.txt`。历史版本 `v0.4.8-beta` 的自动归档早于 iOS 工程，下载首版 iOS 源码时仍需选择该版本的专用 ZIP。
 
 仓库 About 的 Website 与两份 README 均指向上述主页。Android APK 与 iOS 下载包均由 GitHub Releases 分发，主页发布不改变两个平台 beta 的实体机验收门禁。

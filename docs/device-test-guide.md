@@ -1,4 +1,4 @@
-# HushWake 0.4.8-beta 实体机测试指南
+# HushWake Android 0.5.0-beta 实体机测试指南
 
 本指南用于当前智能输出测试版的实机验收。普通外放是预期功能；只有在界面显示耳机播放或已检测到耳机时仍从扬声器出声，才属于必须立即停止测试的串音问题。
 
@@ -11,7 +11,9 @@
 
 ## 安装
 
-APK 位于 `app/build/outputs/apk/debug/app-debug.apk`。开启手机的 USB 调试后，可在仓库根目录安装：
+**发布版升级测试**使用 [GitHub 测试版](https://github.com/chenzhiyong1994/hush-wake/releases/tag/v0.5.0-beta)的 `HushWake-0.5.0-beta.apk`。在装有同签名 `0.4.8-beta` 的专用测试机上，预先设置闹钟和助眠偏好，再直接覆盖安装。核对闹钟时间、重复日期、开关和偏好均保留，确认系统已重新登记下次响铃。已确认过智能输出原则时不应再次展示首次确认页。
+
+**本地调试测试**可在启用 USB 调试的专用设备上安装 Debug APK。若出现签名不匹配，停止安装，切勿为解决冲突卸载含有用户数据的应用。
 
 ```powershell
 adb install -r app\build\outputs\apk\debug\app-debug.apk
@@ -19,7 +21,7 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 
 也可以把 APK 复制到手机后手动安装。包名是 `com.hushwake.app`，应用名是“悄醒”。
 
-`0.4.8-beta` 可覆盖安装并保留闹钟数据。Android 13+ 的全新安装会直接具备闹钟应用所需的精确调度能力；Android 12 如果显示授权提示，请按页面入口允许。升级后若已确认过智能输出原则，不会重复展示首次确认页。安装后在桌面检查图标：内层米色 B1-A 标识四周应有清晰深色留白，在圆形或圆角矩形遮罩下均不得贴边或被裁切。
+Android 13+ 全新安装后应直接具备闹钟应用所需的精确调度能力。Android 12 如果显示授权提示，请按页面入口允许。安装后检查桌面图标，内层米色 B1-A 标识四周应有清晰深色留白，在圆形或圆角矩形遮罩下均不得贴边或被裁切。
 
 ## 用例 0：智能外放
 

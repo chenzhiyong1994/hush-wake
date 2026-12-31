@@ -10,8 +10,9 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 REPO = "chenzhiyong1994/hush-wake"
-TAG = "v0.4.8-beta"
-VERSION = "0.1.0-beta"
+TAG = "v0.5.0-beta"
+VERSION = "0.2.0-beta"
+ANDROID_VERSION = TAG.removeprefix("v")
 
 
 def run(*args):
@@ -33,6 +34,9 @@ def main():
     files = args.downloads.resolve()
     build = (files / "BUILD.txt").read_text()
     assert f"Source commit: {commit}\n" in build, "Artifact source differs from checked-out source"
+    assert f"iOS {VERSION.removesuffix('-beta')} beta\n" in build, "Unexpected iOS version"
+    expected_build = re.search(r'CURRENT_PROJECT_VERSION:\s*"([^"]+)"', (ROOT / "ios/project.yml").read_text()).group(1)
+    assert f"Build: {expected_build}\n" in build, "Unexpected iOS build number"
     assert "Signing: UNSIGNED (device)" in build
     expected = {
         f"HushWake-iOS-{VERSION}-unsigned.ipa", f"HushWake-iOS-{VERSION}-simulator.zip",
@@ -50,7 +54,7 @@ def main():
 
     release = json.loads(run("gh", "api", f"repos/{REPO}/releases/tags/{TAG}"))
     original_assets = {item["name"]: item.get("digest") for item in release["assets"]}
-    assert "HushWake-0.4.8-beta.apk" in original_assets, "Expected existing Android release not found"
+    assert f"HushWake-{ANDROID_VERSION}.apk" in original_assets, "Expected existing Android release not found"
     tag_before = run("gh", "api", f"repos/{REPO}/git/ref/tags/{TAG}", "--jq", ".object.sha")
     source = files / f"HushWake-iOS-{VERSION}-source.zip"
     subprocess.run(["git", "archive", "--format=zip", f"--prefix=HushWake-iOS-{VERSION}/",
@@ -68,23 +72,19 @@ def main():
     notes = release["body"].split(marker)[0].rstrip()
     notes += f"""\n\n{marker}（独立开源测试版）
 
-- 原生 SwiftUI，iOS / iPadOS 17+；单次/周重复闹钟、一次稍后提醒、6 种闹铃、8 种助眠声、定时渐隐和本地数据。
-- IPA **未签名**，需要自己的签名身份才能安装；另附模拟器包、独立源码包、安装说明及 SHA-256。
-- 有声闹钟需要保持应用前台；后台和锁屏仅无声通知。助眠声支持正常后台播放。
-- 仅内置扬声器或明确识别的唯一有线耳机可播放；蓝牙/USB/未知输出保持阻断。实体机零串音和个人签名安装仍待验证，非稳定版。
-- 构建已通过核心单元测试、iOS 集成/UI 测试、模拟器启动和 Release arm64 构建。
+- 适用于 iOS / iPadOS 17 及以上版本。闹钟页突出下一次响铃，助眠页可直接切换 8 种离线声景。
+- IPA **未签名**，需要个人签名后安装。另附模拟器包、独立源码包、安装说明及 SHA-256 校验文件。
+- 有声闹钟需保持应用在前台。后台和锁屏时仅发送无声通知。助眠声支持后台播放。
+- 仅允许内置扬声器或能确认的唯一有线耳机播放。蓝牙、USB 和未知输出保持静音。实体机零串音和个人签名安装仍待验证。
+- 已通过核心单元测试、iOS 集成和界面测试、模拟器启动检查及 arm64 Release 构建。
 
-iOS 源码提交：[{commit}](https://github.com/{REPO}/tree/{commit})。
-验证记录：https://github.com/{REPO}/actions/runs/{os.environ['GITHUB_RUN_ID']} 。
-安装方法：[iOS 下载与安装](https://github.com/{REPO}/blob/{commit}/docs/ios-install.md)。
-
-原 `v0.4.8-beta` 标签和 Android APK 保持不变。GitHub 页面自带的旧标签 Source code 归档不包含 iOS；请下载 `HushWake-iOS-{VERSION}-source.zip` 或上述提交的源码。
+[iOS 安装方法](https://github.com/{REPO}/blob/{commit}/docs/ios-install.md) · [源码提交](https://github.com/{REPO}/tree/{commit}) · [构建与验证记录](https://github.com/{REPO}/actions/runs/{os.environ['GITHUB_RUN_ID']})
 """
     with tempfile.TemporaryDirectory(prefix="hushwake-release-") as temporary:
         body = Path(temporary, "notes.md")
         body.write_text(notes, encoding="utf-8")
         subprocess.run(["gh", "release", "edit", TAG, "--repo", REPO,
-                        "--title", "HushWake 0.4.8-beta + iOS 0.1.0-beta", "--notes-file", str(body)], check=True)
+                        "--title", f"HushWake {ANDROID_VERSION} + iOS {VERSION}", "--notes-file", str(body)], check=True)
     final = json.loads(run("gh", "api", f"repos/{REPO}/releases/tags/{TAG}"))
     published = {item["name"]: item.get("digest") for item in final["assets"]}
     assert all(published.get(name) == f"sha256:{sha}" for name, sha in checksums.items())

@@ -2,7 +2,7 @@
 
 ## 范围和架构
 
-iOS 首版 `0.1.0-beta` 与 Android `0.4.8-beta` 分别版本化。最低 iOS / iPadOS 17，SwiftUI 原生界面，无第三方运行时依赖。`ios/project.yml` 是 Xcode 工程定义。生成的 `.xcodeproj`、`GeneratedResources` 目录和构建产物不入 Git。
+iOS `0.2.0-beta`（构建号 2）与 Android `0.5.0-beta` 独立版本化，共用 GitHub 预发布标签 `v0.5.0-beta`。最低 iOS / iPadOS 17，SwiftUI 原生界面，无第三方运行时依赖。`ios/project.yml` 是 Xcode 工程定义。生成的 `.xcodeproj`、`GeneratedResources` 目录和构建产物不入 Git。
 
 - `ios/Core`：可用 SwiftPM 单独测试的日历调度、单次稍后提醒、睡眠截止时间和音频路由状态机。
 - `ios/HushWake/Audio`：AVAudioSession / AVAudioPlayer 适配器，同一互斥锁串行化播放器增益、验证、播放、停止和路由事件；通知回调直接静音，不等待主线程。
@@ -14,7 +14,7 @@ iOS 首版 `0.1.0-beta` 与 Android `0.4.8-beta` 分别版本化。最低 iOS / 
 
 ## iOS 特有的产品边界
 
-| 能力 | 首版行为 |
+| 能力 | 当前行为 |
 | --- | --- |
 | 单次 / 每周闹钟 | 本地保存；前台定时器按计划触发；单次绑定实际日期，重复按本地时区计算 |
 | 稍后提醒 | 每次实例最多一次，固定 5 分钟，保留周重复配置；新一轮正常重复可重新稍后 |
